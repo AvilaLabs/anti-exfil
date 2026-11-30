@@ -7,19 +7,19 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.16.0
+Version: 0.18.0
 Requires: 340
 ```
 
 ## Abstract
 
-A signing device chooses the nonce in every signature it makes, so a compromised device can hide secret data in valid signatures. This document specifies a two-round protocol in which a host contributes randomness to the nonce and then checks that the device used it. It covers BIP340 and ECDSA. A second BIP specifies how to carry the protocol in PSBT.
+A signing device chooses the nonce in every signature it makes, so a compromised device can hide secret data in valid signatures. This document specifies a two-round protocol in which a host contributes randomness to the nonce and then checks that the device used it. It covers BIP340 and ECDSA. An implementation can support either scheme without the other. A second BIP specifies how to carry the protocol in PSBT.
 
 ## Motivation
 
 A device that controls its nonce can reveal its key to anyone who knows how it chooses nonces. The output looks like any other valid signature, and neither the owner nor a verifier can tell. Dark Skippy showed that a seed can leak in two signatures. Without help from the host, a device can always grind: Pieter Wuille noted in the Delving thread listed under References that `2^b` grinding steps per signature leak `b` bits per signature.
 
-Wuille's 2020 overview describes several schemes, and this document follows its Scheme 6, with a sign-to-contract tweak. Devices already deploy versions of it, and bitcoin-core/secp256k1 pull request 1140 proposes library support. There is no agreed specification. [Sjors Provoost's draft](https://github.com/Sjors/bips/pull/2) of October 2026 covers two-round signing for a single Taproot key path, with proprietary PSBT fields and a plain added tweak, so it does not interoperate with this document. FractalEncrypt's [Airgap Anti-Exfil](https://github.com/FractalEncrypt/seedsigner-anti-exfil-review) project runs ECDSA anti-exfil over animated QR for SeedSigner, Kern and Sparrow, with its own message format. Each implementer has to decide its own byte formats, failure rules and host checks, and several of those decisions affect what is protected, such as whether the host compares a repeated `R0_bytes` or counts a failed attempt.
+Wuille's 2020 overview describes several schemes, and this document follows its Scheme 6, with a sign-to-contract tweak. Devices already deploy versions of it, and bitcoin-core/secp256k1 pull request 1140 proposes library support. There is no agreed specification. [Sjors Provoost's draft](https://github.com/Sjors/bips/pull/2) of October 2026 covered two-round signing for a single Taproot key path, with proprietary PSBT fields and a plain added tweak. It did not interoperate with this document, and its implementations have since moved to this one. FractalEncrypt's [Airgap Anti-Exfil](https://github.com/FractalEncrypt/seedsigner-anti-exfil-review) project runs ECDSA anti-exfil over animated QR for SeedSigner, Kern and Sparrow, with its own message format. Each implementer has to decide its own byte formats, failure rules and host checks, and several of those decisions affect what is protected, such as whether the host compares a repeated `R0_bytes` or counts a failed attempt.
 
 ## Specification
 
@@ -29,10 +29,16 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are as in RFC 2119.
 
 The **device** holds the secret key and signs. The **host** talks to the device, holds no secret key, and checks results.
 
+The host can be more than one program, such as a wallet and a driver that translates its requests for the device. All of them together are the host: each one that handles `rho` or `R0_bytes` is bound by the rules for those values, and none of them is the device. One of them draws `rho`, and that program keeps the failure count. It also runs the checks in step 5, or relies on another host program that runs them and says so in its result.
+
 1. **Malicious host, honest device:** the host cannot recover the key or obtain a signature on a message the user did not approve.
 2. **Malicious device, honest host:** an accepted signature carries nothing the device chose, apart from what it can convey by refusing, as long as `rho` stays secret from every third party.
 
 If both parties are malicious, the protocol offers nothing.
+
+### Schemes
+
+The BIP340 protocol and the ECDSA protocol below are independent of each other. An implementation MAY implement only one of them, and MUST state which it implements. A party fails on a request under a scheme it does not implement. A signature under the other scheme then has no protection from this document, as for any signature made outside it.
 
 ### Notation
 
@@ -144,7 +150,7 @@ The host MUST draw a new `rho` for every attempt and for every message and key w
 
 `rho` MUST NOT be logged, published or shared with anyone but the device, during or after signing, and MUST NOT be written to durable storage. The host SHOULD erase it when the attempt ends. `R0_bytes` is kept in memory with `rho`, so a restart ends the attempt.
 
-The link between host and device MUST keep `rho` from third parties. A third party who learns `rho` can recover the key from a signature made with a nonce it can predict. A QR or file transport does not meet this requirement without further measures, and this document does not define one that does.
+The link between host and device MUST keep `rho` from third parties. A third party who learns `rho` can recover the key from a signature made with a nonce it can predict. A QR or file transport does not meet this requirement without further measures, and this document does not define one that does. A wireless link such as Bluetooth meets it only if it is encrypted and authenticated between host and device, so that a nearby receiver cannot read the exchange.
 
 ### User approval
 
@@ -202,6 +208,8 @@ An implementation MUST NOT expose the nonce functions in this document through a
 
 **Why not deterministic signatures alone.** BIP 461 standardizes deterministic ECDSA so that two signers loaded with the same key can be compared. It detects deviation only on messages signed by both, and it covers ECDSA only. A signature made under this document includes host randomness, so it differs from a BIP 461 signature on the same message by design.
 
+**Why MuSig2 is left out.** MuSig2 already combines nonces from several signers, and how far that limits a malicious signer depends on the order in which a coordinator reveals them. A host contribution for a MuSig2 signer would have to handle nonce pairs and concurrent sessions, and needs its own specification.
+
 ## Backward compatibility
 
 This document adds a protocol and changes nothing for existing signers. A device that does not implement it fails or returns no commitment. The host MUST NOT fall back to ordinary signing without a separate user decision that discloses the loss of protection.
@@ -216,7 +224,7 @@ Protocol arithmetic is in `reference/anti_exfil.py`. It is for reading and test 
 
 ## Test vectors
 
-`vectors/bip-anti-exfil.json` gives `sk`, `m`, `rho`, `pk`, `hc`, `R0_bytes` and `sig` for both schemes: odd and even `R0`, `P` and `W`, empty and long BIP340 messages, and tuples a host must reject. Failure cases such as `k0 = 0` cannot be reached with real hashes, so their vectors state the hash output a test must substitute.
+`vectors/bip-anti-exfil.json` gives `sk`, `m`, `rho`, `pk`, `hc`, `R0_bytes` and `sig` for both schemes: odd and even `R0`, `P` and `W`, empty and long BIP340 messages, and tuples a host must reject. Failure cases such as `k0 = 0` cannot be reached with real hashes, so their vectors state the hash output a test must substitute. The file's `specification_revision` names the revision that last changed it, 0.16.
 
 ## Security considerations
 
@@ -244,6 +252,7 @@ The protocol follows the sign-to-contract variant of Scheme 6 in Pieter Wuille's
 - bitcoin-core/secp256k1 pull request 1140: <https://github.com/bitcoin-core/secp256k1/pull/1140>
 - Dauterman et al., "True2F: Backdoor-resistant authentication tokens", IEEE S&P 2019, section 4.4 of the full version: <https://arxiv.org/abs/1810.04660v4>
 - BIP340, Schnorr Signatures for secp256k1: <https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki>
+- BIP 327, MuSig2 for BIP340-compatible Multi-Signatures: <https://github.com/bitcoin/bips/blob/master/bip-0327.mediawiki>
 
 ## Copyright
 

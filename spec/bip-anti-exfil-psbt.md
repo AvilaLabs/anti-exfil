@@ -7,7 +7,7 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.17.0
+Version: 0.18.0
 Requires: 66, 143, 174, 340, 341, 342, 370, 371, 373
 ```
 
@@ -56,12 +56,14 @@ For a key-path spend, the signer normalizes and tweaks the secret as in BIP341, 
 
 A **direct push** of a key is the single opcode equal to its length, `0x21` for 33 bytes and `0x20` for 32. `OP_PUSHDATA` forms do not count.
 
-**Required forms.** Signers MUST support P2PKH, P2WPKH, P2SH-P2WPKH, the Taproot key path, and P2WSH and P2SH-P2WSH whose witness script is exactly one of:
+**Schemes.** A host or signer implements the BIP340 protocol, the ECDSA protocol, or both, and states which. A signer fails on a pair under a scheme it does not implement.
+
+**Required forms.** A signer that implements BIP340 MUST support the Taproot key path of an output with no script tree. A signer that implements ECDSA MUST support P2PKH, P2WPKH, P2SH-P2WPKH, and P2WSH and P2SH-P2WSH whose witness script is exactly one of:
 
 - `<key> OP_CHECKSIG`
 - `OP_m <key> ... <key> OP_n OP_CHECKMULTISIG`, with `1 <= m <= n <= 16`, `OP_m` and `OP_n` being `OP_1` to `OP_16`, and each key a direct push of a valid 33-byte key. Key order is not constrained. A device key listed twice fails.
 
-**Optional forms.** Signers MAY support the Taproot script path, the required script forms under legacy P2SH, and other scripts in which exactly one `OP_CHECKSIG` or `OP_CHECKSIGVERIFY` is immediately preceded by a direct push of the key. A signer fails on any form it does not support. A host SHOULD NOT request an optional form unless it knows the signer supports it, because a refusal is a failed attempt.
+**Optional forms.** A signer that implements BIP340 MAY support the Taproot key path of an output that has a script tree, and the Taproot script path. A signer that implements ECDSA MAY support the required script forms under legacy P2SH, and other scripts in which exactly one `OP_CHECKSIG` or `OP_CHECKSIGVERIFY` is immediately preceded by a direct push of the key. A signer fails on any form it does not support. A host SHOULD NOT request an optional form, or any form under a scheme it does not know the signer to implement, because a refusal is a failed attempt.
 
 **Script-path pairs.** Exactly one `PSBT_IN_TAP_LEAF_SCRIPT` entry MUST match the leaf hash. Its leaf version MUST be `0xC0`, and its control block MUST compute the spent output key with at most 128 path elements. Exactly one `OP_CHECKSIG`, `OP_CHECKSIGVERIFY` or `OP_CHECKSIGADD` in the leaf MUST be immediately preceded by a 32-byte direct push of this key. Other keys in the leaf do not count. Scripts containing an `OP_SUCCESSx` opcode fail. Leaf version `0xC0` and the limit of 128 elements come from BIP 341 and BIP 342. Requiring one position means the signature has one role in the leaf that the user can be shown.
 
@@ -76,7 +78,7 @@ A script-path pair under an aggregate internal key is allowed if the device is n
 
 ### Sighash types
 
-For each input with a pair, the type is the input's `PSBT_IN_SIGHASH_TYPE`, a 32-bit little-endian value, if present. If absent, it is `SIGHASH_ALL` for ECDSA and `SIGHASH_DEFAULT` for BIP340. Accepted values are `SIGHASH_ALL`, `NONE` and `SINGLE`, each with or without `ANYONECANPAY`, and for BIP340 also `SIGHASH_DEFAULT`. Each party fails on any other value, on a present zero for ECDSA, and on `SIGHASH_SINGLE` with no matching output, on either pass. The exception is a signer whose PSBT library cannot tell a present zero from an absent field: it MAY treat a present zero as absent, and it then signs `SIGHASH_ALL`. A signer MAY accept only `SIGHASH_ALL` and, for BIP340, `SIGHASH_DEFAULT`, and fail on the rest, stating that it does. A host SHOULD NOT request another type unless it knows the signer supports it, because a refusal is a failed attempt. A BIP340 signature has a trailing sighash byte unless the type is `SIGHASH_DEFAULT`.
+For each input with a pair, the type is the input's `PSBT_IN_SIGHASH_TYPE`, a 32-bit little-endian value, if present. If absent, it is `SIGHASH_ALL` for ECDSA and `SIGHASH_DEFAULT` for BIP340. Accepted values are `SIGHASH_ALL`, `NONE` and `SINGLE`, each with or without `ANYONECANPAY`, and for BIP340 also `SIGHASH_DEFAULT`. Each party fails on any other value, on a present zero for ECDSA, and on `SIGHASH_SINGLE` with no matching output, on either pass. The exception is an ECDSA signer whose PSBT library cannot tell a present zero from an absent field: it MAY treat a present zero as absent, and it then signs `SIGHASH_ALL`. For BIP340 a present zero and an absent field both mean `SIGHASH_DEFAULT`. A signer MAY accept only `SIGHASH_ALL` and, for BIP340, `SIGHASH_DEFAULT`, and fail on the rest, stating that it does. A host SHOULD NOT request another type unless it knows the signer supports it, because a refusal is a failed attempt. A BIP340 signature has a trailing sighash byte unless the type is `SIGHASH_DEFAULT`.
 
 ### Validation scope
 
@@ -94,6 +96,8 @@ Inputs with no pair are not otherwise constrained by this document. They may be 
 
 For a Taproot input, if the device holds the internal key the host chooses the key-path pair and no script-path pair. Only one path can spend the input.
 
+A host forms pairs only under the schemes that both it and the signer implement. A device key on an input of another scheme forms no pair, so this exchange leaves that input unsigned. Signing it in the ordinary way is a fallback under the protocol's rule, and needs the same separate user decision.
+
 The host skips a pair whose signature is already in its PSBT and SHOULD tell the user, because it cannot tell how that signature was made. For a key-path pair, that means `PSBT_IN_TAP_KEY_SIG` is present. It SHOULD also tell the user about a listed leaf with no script, a `PSBT_IN_TAP_BIP32_DERIVATION` record that lists no leaf and names a device key other than the internal key, a device key found only in an uncompressed derivation record, and a device key found only in a script with no derivation record, since none of these forms a pair. It fails before recording an attempt if its PSBT already holds these fields, if any pair is ambiguous or unsupported, if a derivation record names a device key the input's script does not contain, or if no pairs remain.
 
 Before sending a request, the host MUST tell the user it is requesting anti-exfil signing. If the device returns an ordinary signature, or does not recognize the fields, the attempt fails, and the host MUST NOT fall back without a separate user decision.
@@ -106,7 +110,7 @@ Before sending a request, the host MUST tell the user it is requesting anti-exfi
 **Second pass.**
 
 3. Build a new request with `PSBT_IN_AE_HOST_RANDOMNESS` for each pair and no other anti-exfil field. It MUST have the same transaction and pair set as the first. If either has changed, end the attempt, erase its values, and start over with new `rho` values. That attempt ends as abandoned unless a failure was already counted for it.
-4. Handle the response as below. Read the signature for each pair and run step 5 of the protocol with the signature hash the host computed itself. For ECDSA, the field is the DER encoding of `(r, s)` plus a sighash byte, and a field that is not strict DER (BIP 66) fails. For BIP340, the field is `sig` alone for `SIGHASH_DEFAULT` and `sig` plus the sighash byte otherwise. For either scheme, the sighash type in the response MUST be the expected one. If any check fails, reject every signature in the response and fail the attempt.
+4. Handle the response as below. Read the signature for each pair and run step 5 of the protocol with the signature hash the host computed itself. For ECDSA, the field is the DER encoding of `(r, s)` plus a sighash byte, and a field that is not strict DER (BIP 66) fails. For BIP340, the field is `sig` alone for `SIGHASH_DEFAULT` and `sig` plus the sighash byte otherwise. For either scheme, the sighash type carried by the signature field MUST be the expected one, where a 64-byte BIP340 signature carries `SIGHASH_DEFAULT`. A `PSBT_IN_SIGHASH_TYPE` in the response is not consulted. If any check fails, reject every signature in the response and fail the attempt.
 5. Add to the host's PSBT only fields it builds from the verified `(r, s)` or `sig` and the expected sighash type.
 6. For PSBT version 2, apply the BIP 370 flag updates to the host's own `PSBT_GLOBAL_TX_MODIFIABLE`, cumulatively for each signature and using its actual sighash type, with `SIGHASH_DEFAULT` counting as `SIGHASH_ALL`. An absent field has value zero. Preserve other flags, and create the field if an update needs to record a set flag.
 
@@ -120,6 +124,8 @@ The host takes only the requested commitments or signatures from a response, and
 - a second-pass response holds any anti-exfil field
 - a first-pass response holds `PSBT_IN_AE_HOST_RANDOMNESS`, or either response holds an anti-exfil field for a pair that was not requested
 - a signature field is added or changed relative to the request, other than a requested signature in a second-pass response, or is removed from an input that has no final scriptSig or final witness in the request. Signature fields are `PSBT_IN_PARTIAL_SIG`, `PSBT_IN_TAP_KEY_SIG` and `PSBT_IN_TAP_SCRIPT_SIG`
+
+The core transaction is the version, the locktime, each input's previous output and sequence, and each output's amount and script, in order. Comparing BIP 370 unique identifiers is not enough, because that identifier is computed with every sequence set to zero, and a changed sequence changes the signature hash.
 
 The host compares maps by key and does not depend on their order. It ignores other differences. PSBT libraries reserialize and add metadata, and these fields reach nobody because the host discards the response. Some libraries also drop signature fields from a finalized input when they serialize, as BIP 174 asks of a finalizer, which is why removal from such an input is allowed. A conforming signer never triggers the conditions above, so they do not fail an honest exchange.
 
@@ -135,6 +141,8 @@ Before prompting or producing output, the signer validates the structure, every 
 - **Randomness present (second pass):** if a host commitment or nonce commitment is present and differs from the computed value, fail. After one approval covering the whole PSBT, run step 4 for each pair and add each signature in its field. For version 2, apply the BIP 370 flag updates under the same rule as the host, cumulatively. Then remove every anti-exfil field from every input map and return the PSBT.
 - **Only a nonce commitment:** fail.
 
+A host following this document sends no nonce commitment in the second pass, so the comparison above applies only to a request that carries one. A device that does not read PSBT never sees `R0_bytes` in the second pass, and needs nothing more: the check that ties the signature to the accepted `R0_bytes` is the host's step 5.
+
 A PSBT with none of these fields is outside this document. An implementation with no ordinary signing path fails or returns the PSBT unsigned, and a host treats either as a failed attempt.
 
 **Approval and fees.** Approval covers what the signature commits to, including the spend path and leaf. A host or signer MUST NOT present a fee as verified unless it verified every input amount, either against `PSBT_IN_NON_WITNESS_UTXO`, or because the request has at least one Taproot pair without `ANYONECANPAY`, since that signature commits to every input amount and is invalid if any is wrong. Otherwise it MUST tell the user the fee is unverified, or fail.
@@ -142,6 +150,20 @@ A PSBT with none of these fields is outside this document. An implementation wit
 ### Other roles
 
 In a conforming exchange these fields reach no other role. A role implementing this document that receives them SHOULD warn its user. A Finalizer implementing this document MUST remove them and MUST NOT add an annex to a Taproot spend signed under this protocol, because the signature hash was computed with no annex. This does not make such a PSBT safe, since `rho` has already been exposed.
+
+### Drivers
+
+Many devices do not read PSBT. A driver then translates each request into the device's own messages and builds a response PSBT from what the device returns. The protocol counts such a driver as part of the host, even where the wallet calls driver and device together its signer. Towards the wallet it produces the responses a Signer would, under these rules:
+
+- Where a device offers a way to ask whether it implements the protocol, a driver SHOULD ask before sending a request.
+- It does not send a request to a device that it knows does not implement the protocol. Where it cannot tell beforehand, it fails when the response shows that the device did not run the protocol, such as a signature in the first pass or a missing nonce commitment. It MUST NOT return a signature that the device made in the ordinary way.
+- It builds each response from the request it was given, adding only the nonce commitment or signature the device returned for each requested pair. It MUST NOT pass on anything else the device produced, including error text, because that is device-chosen data. It reports a failure in its own words.
+- It MUST NOT log or store `rho` or `R0_bytes`, including in debug output.
+- It reports every failure to the wallet and MUST NOT repeat a device request on its own, because the wallet counts failure events and compares every `R0_bytes` it receives.
+
+The wallet draws `rho`, keeps the attempt records and the failure count, and handles each response as described above. A driver that keeps no state between the two passes cannot run step 5 of the protocol for it, because the second request does not carry `R0_bytes`. A driver that runs both passes within one call MAY run the host's checks and say so in its result, and a wallet MAY then rely on that. An interface that returns device output without those checks MUST say that it does.
+
+The programs of a host pass these fields to each other only over a channel that other users of the machine cannot read, such as a pipe. A command-line argument is visible to other processes and can be kept in shell history, so a request holding `PSBT_IN_AE_HOST_RANDOMNESS` MUST NOT be passed that way.
 
 ### Transports
 
@@ -155,11 +177,15 @@ This document assumes a direct link that keeps the exchange from third parties. 
 
 **Why the host rebuilds its result and ignores the rest.** Anything copied from a response is device-chosen data that could later be published. Rebuilding removes that channel, so an exact comparison of the response would add nothing to security. It would fail honest exchanges whenever a library reserializes a field or adds metadata, and each such failure would count against the device.
 
-**Why nonce commitments must differ.** An honest device derives each base nonce from a fresh host commitment, so two pairs share an x-coordinate only with negligible probability. A device that reuses a base nonce, or its negation, for two pairs makes the two final nonces differ by an amount anyone holding both `rho` values can compute, and the two signatures then give that party the key without any knowledge of the device's backdoor. This holds across non-hardened BIP32 siblings, whose keys differ by a public offset. The host checks the whole first response before step 3, so no `rho` is sent. The check does not catch other relations between nonce points or reuse across attempts. It matters most where `rho` can be seen, as on QR. FractalEncrypt proposed it, and his Airgap Anti-Exfil specification has the same rule.
+**Why a driver is part of the host.** It sees `rho`, and it decides which of the device's bytes reach the wallet. Counting it as part of the signer would put it outside the rules that keep `rho` secret and keep device-chosen data from being forwarded.
+
+**Why nonce commitments must differ.** An honest device derives each base nonce from a fresh host commitment, so two pairs share an x-coordinate only with negligible probability. A device that reuses a base nonce, or its negation, for two pairs makes the two final nonces differ by an amount anyone holding both `rho` values can compute, and the two signatures then give that party the key without any knowledge of the device's backdoor. This holds across non-hardened BIP32 siblings, whose keys differ by a public offset. The host checks the whole first response before step 3, so no `rho` is sent. The check does not catch other relations between nonce points or reuse across attempts. It matters most where `rho` can be seen, as on QR. FractalEncrypt proposed it, and the Airgap Anti-Exfil specification has the same rule.
 
 **Why one spend path per input.** Only one path can spend an input, so nothing is lost. This does not make related keys safe across inputs or requests; see the protocol's Security considerations.
 
-**Why a required list of scripts.** Common spends then complete between any conforming host and signer. Other forms need the host to know its signer.
+**Why a required list of scripts.** Common spends under a scheme then complete between any host and signer that implement it. Other forms need the host to know its signer.
+
+**Why a signer may implement one scheme.** A device that signs only Taproot, or a wallet that holds only Taproot keys, would otherwise have to carry ECDSA anti-exfil code it never runs, and that code would still have to be reviewed and tested. The cost is that a host has to know which schemes its signer implements before it asks.
 
 ## Backward compatibility
 
@@ -173,7 +199,7 @@ The removal step departs from the BIP 174 Signer role, and applies only to these
 
 ## Test vectors
 
-`vectors/bip-anti-exfil-psbt.json` gives, for each spend form and PSBT version, both requests, both responses and the host's result, plus each signer and host refusal and each difference a host must accept.
+`vectors/bip-anti-exfil-psbt.json` gives, for each spend form and PSBT version, both requests, both responses and the host's result, plus each signer and host refusal and each difference a host must accept. Exchanges named `p2tr-key-root` use the optional key path of an output with a script tree. Each vector file's `specification_revision` names the revision that last changed it: the PSBT file 0.17, the seed file 0.16. Revision 0.18 changes no vector.
 
 ## Copyright
 

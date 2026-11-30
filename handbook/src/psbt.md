@@ -39,10 +39,10 @@ Only the requested commitments or signatures. It fails the attempt if the core t
 
 ## Spend forms
 
-Signers must support P2PKH, P2WPKH, P2SH-P2WPKH, the Taproot key path, and P2WSH and P2SH-P2WSH with a witness script that is either `<key> OP_CHECKSIG` or a bare `OP_CHECKMULTISIG` of up to 16 keys. The Taproot script path and some other scripts are optional. A host shouldn't request an optional form unless it knows the signer supports it, because a refusal counts as a failed attempt.
+An implementation can support BIP340, ECDSA or both, and says which. A BIP340 signer must support the Taproot key path of an output with no script tree. An ECDSA signer must support P2PKH, P2WPKH, P2SH-P2WPKH, and P2WSH and P2SH-P2WSH with a witness script that is either `<key> OP_CHECKSIG` or a bare `OP_CHECKMULTISIG` of up to 16 keys. The key path of an output with a script tree, the Taproot script path and some other scripts are optional. A host shouldn't request an optional form unless it knows the signer supports it, because a refusal counts as a failed attempt.
 
 Accepted sighash types are `ALL`, `NONE` and `SINGLE`, with or without `ANYONECANPAY`, and `DEFAULT` for BIP340. A signer may accept only `ALL` and `DEFAULT` if it says so.
 
 ## Transports
 
-The PSBT BIP assumes a direct link, such as USB, that keeps the exchange from third parties. On a QR code or a file, `rho` is visible to anything that can see the screen or keep the file. A QR or file profile needs its own specification. [`spec/transport-analysis.md`](https://github.com/AvilaLabs/anti-exfil/blob/main/spec/transport-analysis.md) looks at the options.
+The PSBT BIP assumes a direct link, such as USB, that keeps the exchange from third parties. Bluetooth counts only if it is encrypted and authenticated between host and device. On a QR code or a file, `rho` is visible to anything that can see the screen or keep the file. A QR or file profile needs its own specification. [`spec/transport-analysis.md`](https://github.com/AvilaLabs/anti-exfil/blob/main/spec/transport-analysis.md) looks at the options.

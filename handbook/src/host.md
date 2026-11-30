@@ -2,6 +2,8 @@
 
 The host does most of the work. A device can be dishonest, so every rule that matters for the protection is enforced by the host. These are the main ones. The full rules are in the protocol BIP, under Host randomness, Attempts and failures, and step 5.
 
+The host can be more than one program, such as a wallet and a driver like HWI that talks to the device. All of them together are the host and follow these rules. The wallet draws `rho` and counts failures. A driver passes on only the commitment or signature for each requested pair, never logs `rho` or `R0_bytes`, never retries on its own, and never takes `rho` as a command-line argument.
+
 ## `rho`
 
 - Draw a new `rho` for every attempt, and for every message and key within it, from a secure random source. Never derive it from something else.
