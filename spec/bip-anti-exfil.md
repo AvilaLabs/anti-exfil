@@ -7,7 +7,7 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.19.0
+Version: 0.20.0
 Requires: 340
 ```
 
@@ -38,7 +38,7 @@ If both parties are malicious, the protocol offers nothing.
 
 ### Schemes
 
-The BIP340 protocol and the ECDSA protocol below are independent of each other. An implementation MAY implement only one of them, and MUST state which it implements. A party fails on a request under a scheme it does not implement. A signature under the other scheme then has no protection from this document, as for any signature made outside it.
+The BIP340 protocol and the ECDSA protocol below are independent of each other. An implementation MAY implement only one of them, and MUST state which it implements. A party fails on a request under a scheme it does not implement. A signature under the other scheme then has no protection from this document, as for any signature made outside it. Protection holds per device, not per key: a malicious device can leak its seed through one ordinary signature under any key it holds, in either scheme. A device that implements only one scheme therefore protects nothing once the other scheme is signed in the ordinary way, and a host offering that SHOULD tell the user so.
 
 ### Notation
 
@@ -93,7 +93,7 @@ A device MUST refuse `SIGHASH_SINGLE` with no matching output. Under the legacy 
     e = int(tagged_hash("BIP0340/challenge", r || pk || m)) mod n
     sig = r || bytes32((k + e * d) mod n)
 
-The device SHOULD run the checks in step 5 on `sig` with its own values, and fail if any does not pass. This guards against faults only.
+The device MUST run the checks in step 5 on `sig` with its own values, and fail if any does not pass. This guards against faults only: `k'` is deterministic and retries with the same `rho` are allowed, so a faulty signature next to a correct one on the same nonce would give the key to anyone holding both.
 
 **Step 5: host verifies.** The host uses its own `pk`, `m` and `rho` and the `R0_bytes` it stored. The only other value it takes from the device is `sig`. It fails unless all of these hold:
 
@@ -138,6 +138,8 @@ The hash input is exactly 129 bytes, and `m` is not reduced. This is not RFC 697
     if s > (n - 1) / 2: s = n - s
     sig = bytes32(r) || bytes32(s)
 
+The device MUST run the checks in step 5 on `sig` with its own values, as in the BIP340 protocol.
+
 **Step 5.** The inputs are as in the BIP340 protocol. The host fails unless all of these hold, where `r` and `s` are the two halves of `sig`:
 
 1. `R0 = parse33(R0_bytes)` succeeds.
@@ -148,9 +150,9 @@ The hash input is exactly 129 bytes, and `m` is not reduced. This is not RFC 697
 
 ### Host randomness
 
-The host MUST draw a new `rho` for every attempt and for every message and key within it. `rho` MUST NOT be derived deterministically, because its secrecy would then rest on whatever it was derived from. A `rho` the device has seen MUST NOT be used in a later attempt, because the device could then grind against it. Drawing it fresh from a secure random source meets this, and the host need not keep a record of past values.
+The host MUST draw a new `rho` for every attempt and for every message and key within it. `rho` MUST NOT be derived deterministically, because its secrecy would then rest on whatever it was derived from. A host MAY hash fresh random bytes together with a long-term host secret and a counter to form `rho`, so that a weak random source alone does not expose it. The fresh bytes MUST still have full entropy. A `rho` the device has seen MUST NOT be used in a later attempt, because the device could then grind against it. Drawing it fresh from a secure random source meets this, and the host need not keep a record of past values.
 
-`rho` MUST NOT be logged, published or shared with anyone but the device, during or after signing, and MUST NOT be written to durable storage. The host SHOULD erase it when the attempt ends. `R0_bytes` is kept in memory with `rho`, so a restart ends the attempt.
+`rho` MUST NOT be logged, published or shared with anyone but the device, during or after signing, and MUST NOT be written to durable storage. Swap space, hibernation images and crash dumps are durable storage, so a host SHOULD keep `rho` in memory the platform does not swap or dump. The host SHOULD erase it when the attempt ends. `R0_bytes` is kept in memory with `rho`, so a restart ends the attempt.
 
 The link between host and device MUST keep `rho` from third parties. A third party who learns `rho` can recover the key from a signature made with a nonce it can predict. A QR or file transport does not meet this requirement without further measures, and this document does not define one that does. A wireless link such as Bluetooth meets it only if it is encrypted and authenticated between host and device, so that a nearby receiver cannot read the exchange.
 
@@ -180,7 +182,7 @@ An acknowledgement covers exactly one new attempt and is used up in the same dur
 
 Until an attempt completes, a new attempt after a failure SHOULD carry the same core transaction unless the user chooses to change it, and a host MUST NOT change the fee or coins on its own because of a failure, since a published change tells an observer a failure happened. The host MUST NOT start a new attempt silently in response to a failure.
 
-After a refusal at step 4, a host MAY ask the user whether they declined on the device, and need not count a decline the user confirms was unrelated to what the device showed, since a device cannot produce that answer. A decline because the device showed something unexpected counts, because a device can induce it. It SHOULD refuse further attempts past a small limit on the count. This document establishes no limit that bounds the total leakage, and counts held by separate hosts do not combine.
+After a refusal at step 4, a host MAY ask the user whether they declined on the device, and need not count a decline the user confirms was unrelated to what the device showed, since a device cannot produce that answer. A decline because the device showed something unexpected counts, because a device can induce it. The host MUST refuse further attempts with a device once its count reaches a limit, until the user resets the count. The limit SHOULD be no more than 16. A host that knows several wallets use one device, such as passphrase wallets on one seed, SHOULD keep one count for them. Leakage adds across resets and across hosts, so a reset restarts this host's limit but not what has already leaked, and the reset prompt SHOULD say so. These rules make leakage visible and slow it down. They do not prevent it.
 
 ### Key separation
 
@@ -202,7 +204,7 @@ An implementation MUST NOT expose the nonce functions in this document through a
 
 **Why `R0` keeps its parity.** Implementations must agree, because the choice changes the signature. Actual parity needs no flag and matches existing commitment formats.
 
-**Why `k0` is deterministic.** Same-`rho` retries and a stateless device need the same `k0` each time. This rules out mixing device randomness into `k0`, which can help against physical side channels. A stateful variant is out of scope.
+**Why `k0` is deterministic.** Same-`rho` retries and a stateless device need the same `k0` each time. This rules out mixing device randomness into `k0`, which can help against physical side channels. The mask on the secret key is a hash of `hc`, which the host chooses, so unlike BIP340's auxiliary randomness it gives no protection against a host that measures power or emissions. Step 2 needs no approval, so such a host can run it as often as it likes, and a device concerned with physical attacks SHOULD limit how often it runs step 2. A stateful variant is out of scope.
 
 **Why V = W or -W.** Ordinary verification plus `x(W) mod n = r` also accepts a point whose x coordinate is `r + n`. Comparing points closes that case.
 
@@ -216,7 +218,7 @@ An implementation MUST NOT expose the nonce functions in this document through a
 
 ## Backward compatibility
 
-This document adds a protocol and changes nothing for existing signers. A device that does not implement it fails or returns no commitment. The host MUST NOT fall back to ordinary signing without a separate user decision that discloses the loss of protection.
+This document adds a protocol and changes nothing for existing signers. A device that does not implement it fails or returns no commitment. The host MUST NOT fall back to ordinary signing without a separate user decision that discloses the loss of protection. A host SHOULD record that a device has completed an attempt. If a device so recorded later reports that it does not implement the protocol, the host MUST count a failure event for it and MUST warn the user, before any ordinary signing, that a device which used the protocol before now refuses it.
 
 The messages have the same layout as the commitment form in bitcoin-core/secp256k1 pull request 1140 and in secp256k1-zkp as used by Blockstream Jade. For ECDSA, secp256k1-zkp's derivation is the alternative derivation of the ECDSA protocol, and its output matches that derivation's test vectors. Pull request 1140's BIP340 derivation differs from this document's, so its nonce and signature bytes differ from the test vectors. A host running the step 5 checks accepts the signatures of both.
 
@@ -236,11 +238,11 @@ Protocol arithmetic is in `reference/anti_exfil.py`. It is for reading and test 
 
 **What is not proved.** The proof does not cover goal 2, the concrete SHA-256 function, use of the same key with ordinary signing, either scheme under one key, the alternative ECDSA derivation, or related keys such as a Taproot output key and its known-offset internal key or non-hardened BIP32 children. The reduction assumes plain ECDSA is unforgeable. The security argument has a candidate extension to related keys, which assumes unforgeability under related keys, for BIP340 and ECDSA, and that assumption is unproved.
 
-**Against a malicious device.** The host checks the nonce point, not its derivation. A device can still choose `k0` freely, including from a backdoor secret, and that is why `rho` must stay secret: anyone who learns `rho` and `k0` can compute the key from a signature. With `rho` secret, Part 2 of the security argument, which is shorter and less reviewed, argues that published signatures depend on what the device holds only through which attempts it refuses, at most about 1.44 bits per expected failed attempt past the reveal. This excludes the user's reaction to failure, timing, and whether a signature is published at all. Counts held by separate hosts add, and a count limit only helps if it stays well below the length of the secret. `R0_bytes` is itself device-controlled output that the host sees, and it MUST NOT be forwarded. Refusals remain a channel, as described under Attempts and failures.
+**Against a malicious device.** The host checks the nonce point, not its derivation. A device can still choose `k0` freely, including from a backdoor secret, and that is why `rho` must stay secret: anyone who learns `rho` and `k0` can compute the key from a signature. With `rho` secret, Part 2 of the security argument, which is shorter and less reviewed, argues that published signatures depend on what the device holds only through which attempts it refuses, at most about 1.44 bits per expected failed attempt past the reveal. This excludes the user's reaction to failure, timing, and whether a signature is published at all. It also excludes setups where a refusal changes what is published, such as a multisig wallet that then signs with other keys, or a Taproot output spent by a script path after a key-path refusal: each such refusal can show on chain. Part 2 is an argument, not a game-based proof. Counts held by separate hosts add, and a count limit only helps if it stays well below the number of bits an attacker still needs after any offline search. `R0_bytes` is itself device-controlled output that the host sees, and it MUST NOT be forwarded. Refusals remain a channel, as described under Attempts and failures.
 
 **Out of scope.** This protocol does not address key generation, physical attacks, timing or radio channels, or data a host forwards from the device. It covers single-signer signing only. Multi-party schemes such as MuSig2 and FROST are not covered. A signature made outside this protocol has no protection, so a single ordinary signature under a key can leak that key.
 
-**Implementation.** `t`, `k0`, `k'`, the masked secret and intermediate hash states MUST NOT be logged or disclosed and SHOULD be erased after use. Parties SHOULD process `rho` and values derived from it in constant time. In particular, a host SHOULD compute `t * G` with a constant-time fixed-base multiplication and then add `R0`. A general multiplication by `t` that runs in variable time, such as the public-key tweak in libsecp256k1 and secp256k1-zkp, can leak bits of `t` through timing, and bits of `t` together with a backdoored `k0` are bits of the nonce. The addition that follows involves only public `R0` and `t * G`, and its variable-time branches depend only on whether the two are equal or opposite. A signing library can leave such values on the stack, and a device concerned with memory readout has to clear them.
+**Implementation.** `t`, `k0`, `k'`, the masked secret and intermediate hash states MUST NOT be logged or disclosed and SHOULD be erased after use. Parties SHOULD process `rho` and values derived from it in constant time. In particular, a host SHOULD compute `t * G` with a constant-time fixed-base multiplication and then add `R0`. A general multiplication by `t` that runs in variable time, such as the public-key tweak in libsecp256k1 and secp256k1-zkp, can leak bits of `t` through timing, and bits of `t` together with a backdoored `k0` are bits of the nonce. The addition that follows involves only the points `R0` and `t * G`, and its variable-time branches depend only on whether the two are equal or opposite. A signing library can leave such values on the stack, and a device concerned with memory readout has to clear them.
 
 ## Acknowledgements
 

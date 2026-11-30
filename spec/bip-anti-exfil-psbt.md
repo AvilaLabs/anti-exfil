@@ -7,7 +7,7 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.18.1
+Version: 0.20.0
 Requires: 66, 143, 174, 340, 341, 342, 370, 371, 373
 ```
 
@@ -96,7 +96,7 @@ Inputs with no pair are not otherwise constrained by this document. They may be 
 
 For a Taproot input, if the device holds the internal key the host chooses the key-path pair and no script-path pair. Only one path can spend the input.
 
-A host forms pairs only under the schemes that both it and the signer implement. A device key on an input of another scheme forms no pair, so this exchange leaves that input unsigned. Signing it in the ordinary way is a fallback under the protocol's rule, and needs the same separate user decision.
+A host forms pairs only under the schemes that both it and the signer implement. A device key on an input of another scheme forms no pair, so this exchange leaves that input unsigned. Signing it in the ordinary way is a fallback under the protocol's rule, and needs the same separate user decision. A malicious device can leak its seed through that one ordinary signature, which removes the protection from every key it holds, including those signed under this protocol, and the host SHOULD say so when it asks.
 
 The host skips a pair whose signature is already in its PSBT and SHOULD tell the user, because it cannot tell how that signature was made. For a key-path pair, that means `PSBT_IN_TAP_KEY_SIG` is present. It SHOULD also tell the user about a listed leaf with no script, a `PSBT_IN_TAP_BIP32_DERIVATION` record that lists no leaf and names a device key other than the internal key, a device key found only in an uncompressed derivation record, and a device key found only in a script with no derivation record, since none of these forms a pair. It fails before recording an attempt if its PSBT already holds these fields, if any pair is ambiguous or unsupported, if a derivation record names a device key the input's script does not contain, or if no pairs remain.
 
@@ -161,7 +161,9 @@ Many devices do not read PSBT. A driver then translates each request into the de
 - It MUST NOT log or store `rho` or `R0_bytes`, including in debug output.
 - It reports every failure to the wallet and MUST NOT repeat a device request on its own, because the wallet counts failure events and compares every `R0_bytes` it receives.
 
-The wallet draws `rho`, keeps the attempt records and the failure count, and handles each response as described above. A driver that keeps no state between the two passes cannot run step 5 of the protocol for it, because the second request does not carry `R0_bytes`. A driver that runs both passes within one call MAY run the host's checks and say so in its result, and a wallet MAY then rely on that. An interface that returns device output without those checks MUST say that it does.
+The wallet draws `rho`, keeps the attempt records and the failure count, and handles each response as described above. A driver keeps no durable record. A driver that keeps no state between the two passes cannot run step 5 of the protocol for it, because the second request does not carry `R0_bytes`.
+
+A driver MAY instead run both passes within one call. The wallet then records the attempt as open before the call and passes `rho` to the driver over a channel as below. The driver sends the first request, keeps `R0_bytes` in memory, sends the second, runs the host's checks in step 5 for every pair, and returns a PSBT with the signatures and a result that states, in a form defined by that interface, that every check passed. If any pair fails, it returns no signature at all. It never returns `R0_bytes`. Any failure of the call is a failure event for the wallet and ends the attempt, and the wallet makes no same-`rho` retries, because it never sees `R0_bytes` to compare. A wallet MAY rely on that statement in place of running step 5 itself. An interface that returns device output without those checks MUST say that it does, and the wallet then treats the output as unchecked.
 
 The programs of a host pass these fields to each other only over a channel that other users of the machine cannot read, such as a pipe. A command-line argument is visible to other processes and can be kept in shell history, so a request holding `PSBT_IN_AE_HOST_RANDOMNESS` MUST NOT be passed that way.
 
@@ -179,7 +181,7 @@ This document assumes a direct link that keeps the exchange from third parties. 
 
 **Why a driver is part of the host.** It sees `rho`, and it decides which of the device's bytes reach the wallet. Counting it as part of the signer would put it outside the rules that keep `rho` secret and keep device-chosen data from being forwarded.
 
-**Why nonce commitments must differ.** An honest device derives each base nonce from a fresh host commitment, so two pairs share an x-coordinate only with negligible probability. A device that reuses a base nonce, or its negation, for two pairs makes the two final nonces differ by an amount anyone holding both `rho` values can compute, and the two signatures then give that party the key without any knowledge of the device's backdoor. This holds across non-hardened BIP32 siblings, whose keys differ by a public offset. The host checks the whole first response before step 3, so no `rho` is sent. The check does not catch other relations between nonce points or reuse across attempts. It matters most where `rho` can be seen, as on QR. FractalEncrypt proposed it, and the Airgap Anti-Exfil specification has the same rule.
+**Why nonce commitments must differ.** An honest device derives each base nonce from a fresh host commitment, so two pairs share an x-coordinate only with negligible probability. A device that reuses a base nonce, or its negation, for two pairs makes the two final nonces differ by an amount anyone holding both `rho` values and both nonce commitments can compute, and the two signatures then give that party the key without any knowledge of the device's backdoor. This holds across non-hardened BIP32 siblings, whose keys differ by a public offset. The host checks the whole first response before step 3, so no `rho` is sent. The check catches careless reuse only and is not a defense against a malicious device: a base nonce offset by a known amount, such as `R0 + G`, passes it with the same effect, as does reuse across attempts. Against such a device the protection is that `rho` stays secret. It matters most where `rho` can be seen, as on QR. FractalEncrypt proposed it, and the Airgap Anti-Exfil specification has the same rule.
 
 **Why one spend path per input.** Only one path can spend an input, so nothing is lost. This does not make related keys safe across inputs or requests; see the protocol's Security considerations.
 

@@ -11,13 +11,14 @@ Compute `m` yourself from data the user approves, such as the transaction. Don't
 - Derive `k0` exactly as the BIP specifies, from the key, `m` and `hc`. The derivation masks the key with a hash of `hc` and uses tags reserved for this protocol.
 - Send `R0_bytes` with the real parity of `k0 * G`. Don't negate `k0` at this step.
 - You don't need to keep any state, or ask for approval.
+- The mask doesn't protect against power or emission measurements by the host, because the host chooses `hc`. Step 2 needs no approval, so a host with physical access can run it as often as it likes. If physical attacks concern you, limit how often step 2 runs.
 
 ## Step 4
 
 - Get the user's approval first. Approval has to cover everything the signature commits to, including a non-default sighash type and, for a Taproot script path, the leaf. Approval given around step 2 doesn't count for step 4.
 - Recompute `hc` from `rho`, and `k0` and `R0_bytes` as in step 2. Never use a stored value, and never accept any of these from the host. A host that could supply them could get two signatures on one base nonce and solve for the key.
 - Sign with `k0 + t`. For ECDSA, normalize to low `s`.
-- It's recommended to run the host's checks on your own signature before sending it, to catch faults.
+- Run the host's checks on your own signature before sending it, and fail if one doesn't pass. This is required. Retries reuse the same nonce, so one faulty signature next to a correct one would give away the key.
 
 ## Key separation
 

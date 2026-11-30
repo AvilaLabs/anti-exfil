@@ -1,6 +1,6 @@
 # Anti-exfil signing over QR, SD card and file transports
 
-This analysis, for version 0.16, is on paper, with some attack arithmetic checked in Python using test keys. Nothing here has run on a device or a camera, and nobody else has reviewed it.
+This analysis, written for version 0.16 and unchanged in substance through 0.20, is on paper, with some attack arithmetic checked in Python using test keys. Nothing here has run on a device or a camera, and nobody else has reviewed it.
 
 ## Summary
 

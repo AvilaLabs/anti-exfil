@@ -1,6 +1,6 @@
 # Security argument for anti-exfil signing
 
-For `spec/bip-anti-exfil.md` and `spec/bip-anti-exfil-psbt.md`, version 0.16.
+For `spec/bip-anti-exfil.md` and `spec/bip-anti-exfil-psbt.md`. Written for version 0.16. Revisions 0.17 to 0.20 changed no step, derivation or host check that this argument models. They added host and driver rules, an alternative ECDSA derivation that Part 1 does not cover, and wording.
 
 **Status.** No cryptographer has read this, and it has no whole-proof machine check. Treat every statement here as a candidate until a cryptographer has checked it. Nothing in this document says the protocol is secure.
 
@@ -10,6 +10,8 @@ For `spec/bip-anti-exfil.md` and `spec/bip-anti-exfil-psbt.md`, version 0.16.
 |---|---|---|---|
 | Malicious host | Forging on an unapproved message implies forging against plain BIP340 or ECDSA or extracting the key, losing a factor of `q_s + 1` plus small statistical terms | Game-based reduction, Part 1 | Part 1 covers isolated keys. Part 1b extends it to related keys under an assumption nobody has proved in this form. Ordinary signing under the same key is not covered |
 | Malicious device | With `rho` secret, published signatures depend on what the device holds only through which attempts it refuses, at most about 1.44 bits per expected failed attempt past the reveal | Short argument, Part 2 | Only for someone who sees published signatures. Assumes the host follows the rules, `rho` never leaks, and what gets published does not change because of failures |
+
+Part 1 is a reduction to plain unforgeability with one signing query for each first pass, not for each approval, so the factor `q_s + 1` counts first passes. Part 1 needs that factor, but no attack is known that achieves it, so the bound may be loose. Part 2 is an argument, not a game-based proof.
 
 Part 1b is a candidate extension to related keys. Part 3 lists what none of these parts cover. Part 4 lists the supporting evidence and what each piece does not show.
 
@@ -303,12 +305,12 @@ The third line holds because a device that accepts `W` with probability `p(W)` p
 **Conditions.**
 
 - **Counts held by separate hosts add.** The bound is over all failures everywhere. One host sees only its own, and a reset clears a number but not what has already leaked.
-- **Failures must not change what gets published.** This is the most important condition. If a wallet bumps the fee on every retry, a device with `2^20` transactions can fail once, at a position it chooses, and an observer reads 20 bits from the fee rates. The same applies when a user changes coins or amounts because of a failure. The specification says a new attempt should carry the same transaction unless the user chooses otherwise, but it cannot stop users from reacting.
+- **Failures must not change what gets published.** This is the most important condition. If a wallet bumps the fee on every retry, a device with `2^20` transactions can fail once, at a position it chooses, and an observer reads 20 bits from the fee rates. The same applies when a user changes coins or amounts because of a failure. The specification says a new attempt should carry the same transaction unless the user chooses otherwise, but it cannot stop users from reacting. The same holds where a refusal changes which keys or path appear on chain: a multisig wallet that signs with other keys after a refusal, or a Taproot output spent by a script path after a key-path refusal. Each such refusal is visible to every observer, and this part's bound does not apply there.
 - **It is a bound on expected failures.** A particular run can be luckier for the device than its expected count. The bound limits information on average, which is how leakage is usually measured, but it does not say a given key is safe after a given number of failures.
 - **Attempts count however they ended.** Same-`rho` retries give the same `W`, so they add nothing. An attempt abandoned before the reveal adds nothing, since the device has not seen `rho`. A completed attempt the user discards and repeats adds a candidate, and a device has some influence over that through its screen and its timing.
 - **A decline can be induced.** A device can show a wrong screen so that the user declines. The specification therefore lets a host leave a decline uncounted only when the user says it had nothing to do with what the device showed. If users answer wrongly, those failures go uncounted.
 - **Stalling and timing are separate.** A device can refuse a transaction entirely, or take longer to answer without failing at all. Whether and when something is published conveys information that this bound does not cover. A user may see a refusal, and is unlikely to notice a delay.
-- **Secrets are short.** A 128-bit seed takes about 89 expected failures at the best rate. A count limit only helps if it stays well below that. A device that knows when large amounts are at stake can save its failures for those signatures.
+- **Secrets are short.** A 128-bit seed takes about 89 expected failures at the best rate if every bit must leak. An attacker who can search `2^w` seeds offline needs only `128 - w` bits: about 61 failures at `w = 40` and about 33 at `w = 80`. A count limit only helps if it stays well below that. A device that knows when large amounts are at stake can save its failures for those signatures.
 
 ### What breaks this part
 

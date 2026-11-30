@@ -17,11 +17,11 @@ It also assumes plain ECDSA is unforgeable.
 
 ## The protocol's limits
 
-- A device can still leak through refusals. The host makes them visible, but there is no overall bound unless it also caps failed attempts.
+- A device can still leak through refusals. The host makes them visible and must stop at a limit, but leakage adds up across resets and across hosts. The bound also doesn't apply where a refusal changes what is published, such as a multisig wallet that signs with other keys, or a Taproot script-path spend after a key-path refusal.
 - `rho` must stay secret. QR codes and files don't keep it secret, and no transport for them is defined.
 - Only single signers are covered, so MuSig2 and FROST are out of scope.
 - Key generation, physical attacks, and timing or radio channels are out of scope.
-- A signature made outside the protocol has no protection, so one ordinary signature under a key can leak that key.
+- A signature made outside the protocol has no protection. One ordinary signature under any key can leak the whole seed, so a device that implements only one scheme protects nothing once the other scheme is signed the ordinary way.
 
 ## Testing
 
