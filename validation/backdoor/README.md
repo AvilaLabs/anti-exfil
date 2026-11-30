@@ -5,7 +5,7 @@ Purpose: measure what simulated backdoored signers leak against the unmodified p
 by the numeric windows coded in `check.py`. Verdicts are computed by the checker from those windows.
 
 Files
-- `signers.py`: loads the reference after checking SHA-256 `39d9c6c350133cef4b56110abc4d6a0e713eca2f8faac66493fadc36f68631ce`, then
+- `signers.py`: loads the reference after checking SHA-256 `f66e5bc75f565a7b8589b834f8400f863e55a659ab0e0994d520eb62ab68d28a`, then
   defines the simulated devices, observers, a seeded SHA-256 DRBG and a secret test
   stream. Only `G`-multiplication is replaced by a table version (compared with the
   reference at load and in `selftest()`); grinding walks R0 or W by adding G.

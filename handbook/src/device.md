@@ -23,7 +23,7 @@ Compute `m` yourself from data the user approves, such as the transaction. Don't
 
 Don't expose these nonce functions through an ordinary signing interface, and don't use them for any signature outside this protocol. An ordinary signing interface under the same key mustn't let a host choose inputs that make it produce `k0`.
 
-A device that keeps an older derivation, such as the one in secp256k1-zkp, must make sure no ordinary signing interface lets a host supply `hc` as extra nonce data under the same key, because equal inputs can produce an equal base nonce.
+For ECDSA, a device may instead use the alternative derivation: secp256k1-zkp's RFC 6979 nonce with `hc` as additional data, as Jade and BitBox02 already do. It must say so, and it must make sure no ordinary signing interface lets a host supply `hc` as extra nonce data under the same key, because equal inputs give an equal base nonce. The default derivation can't collide with ordinary signing at all, and it is the only one the proof covers. BIP340 has no alternative.
 
 ## Secrets
 

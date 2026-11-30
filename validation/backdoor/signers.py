@@ -19,7 +19,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 REF_PATH = ROOT / "reference" / "anti_exfil.py"
-REF_SHA256 = "39d9c6c350133cef4b56110abc4d6a0e713eca2f8faac66493fadc36f68631ce"
+REF_SHA256 = "f66e5bc75f565a7b8589b834f8400f863e55a659ab0e0994d520eb62ab68d28a"
 
 
 def _load_reference():

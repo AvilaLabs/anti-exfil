@@ -7,7 +7,7 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.18.1
+Version: 0.19.0
 Requires: 340
 ```
 
@@ -123,6 +123,8 @@ The ECDSA protocol has the same five steps, with these differences.
 
 The hash input is exactly 129 bytes, and `m` is not reduced. This is not RFC 6979, and a range failure does not retry with another output.
 
+**Alternative derivation.** A device MAY instead derive `k0` as secp256k1-zkp's `ecdsa_s2c` module does, and then MUST state that it does. Let `key = bytes32(d) || bytes32(z) || hc`, 96 bytes. Run the generator of RFC 6979 section 3.2 keyed with `key` and no algorithm name, where `HMAC(K, x)` is HMAC-SHA256 with key `K`. `V` starts as 32 bytes of `0x01` and `K` as 32 bytes of `0x00`, then `K = HMAC(K, V || 0x00 || key)`, `V = HMAC(K, V)`, `K = HMAC(K, V || 0x01 || key)`, `V = HMAC(K, V)`. Candidate `j`, for `j = 0, 1, ...`, is made by first setting `K = HMAC(K, V || 0x00)` and `V = HMAC(K, V)` if `j > 0`, then `V = HMAC(K, V)`, and is `V`. `k0` is the first candidate with `0 < int(V) < n`, and `R0_bytes = ser33(k0 * G)`. Steps 1, 3, 4 and 5 are unchanged, and step 4 recomputes `k0` the same way. Where this document fails on `r = 0` or `s = 0`, secp256k1-zkp moves on to the next candidate; neither case can be reached with real hashes. The proof does not cover this derivation, and a device that uses it must meet the condition under Backward compatibility. BIP340 has no alternative derivation.
+
 **Step 4.** After user approval, the device MUST recompute these values from `rho` under the same rule as the BIP340 protocol, then:
 
     t = int(tagged_hash("s2c/ecdsa/point", R0_bytes || rho))
@@ -194,6 +196,8 @@ An implementation MUST NOT expose the nonce functions in this document through a
 
 **Why a derivation of its own.** A nonce function reserved for this protocol means the same inputs cannot reach an ordinary signing path, and it lets the security argument treat these nonces as their own domain. The cost is that device test vectors differ from older implementations; the protocol on the wire does not change.
 
+**Why an alternative ECDSA derivation.** Blockstream Jade and BitBox02 already ship secp256k1-zkp's derivation for ECDSA. Naming it lets them conform without new firmware and gives their output test vectors. It is not the default because RFC 6979 with additional data is also what ordinary ECDSA signing interfaces commonly offer, so the alternative is safe only while no such interface under the same key accepts `hc` as that data. The default cannot collide with ordinary signing at all.
+
 **Why BIP340 reduces and ECDSA range-fails.** BIP340 signing already reduces its nonce hash, and this keeps that form. ECDSA has no such form to follow here, and range failure gives a uniform `k0`. The security argument accounts for both, with a bias term for the BIP340 reduction.
 
 **Why `R0` keeps its parity.** Implementations must agree, because the choice changes the signature. Actual parity needs no flag and matches existing commitment formats.
@@ -214,9 +218,9 @@ An implementation MUST NOT expose the nonce functions in this document through a
 
 This document adds a protocol and changes nothing for existing signers. A device that does not implement it fails or returns no commitment. The host MUST NOT fall back to ordinary signing without a separate user decision that discloses the loss of protection.
 
-The messages have the same layout as the commitment form in bitcoin-core/secp256k1 pull request 1140 and in secp256k1-zkp as used by Blockstream Jade. The nonce derivation differs, so their nonce and signature bytes differ from this document's test vectors, and a host running the step 5 checks accepts their signatures.
+The messages have the same layout as the commitment form in bitcoin-core/secp256k1 pull request 1140 and in secp256k1-zkp as used by Blockstream Jade. For ECDSA, secp256k1-zkp's derivation is the alternative derivation of the ECDSA protocol, and its output matches that derivation's test vectors. Pull request 1140's BIP340 derivation differs from this document's, so its nonce and signature bytes differ from the test vectors. A host running the step 5 checks accepts the signatures of both.
 
-A host cannot see which derivation a device uses, so it cannot enforce this document's derivation. That derivation is the one specified and the only one the proof covers. A device that keeps an older derivation MUST ensure that no ordinary signing interface lets a host supply `hc` as auxiliary or additional nonce data under the same key, because equal inputs can produce an equal base nonce.
+A host cannot see which derivation a device uses, so it cannot enforce either. The default derivation is the only one the proof covers. A device that uses the alternative derivation, or keeps any other, MUST ensure that no ordinary signing interface lets a host supply `hc` as auxiliary or additional nonce data under the same key, because equal inputs can produce an equal base nonce.
 
 ## Reference implementation
 
@@ -224,13 +228,13 @@ Protocol arithmetic is in `reference/anti_exfil.py`. It is for reading and test 
 
 ## Test vectors
 
-`vectors/bip-anti-exfil.json` gives `sk`, `m`, `rho`, `pk`, `hc`, `R0_bytes` and `sig` for both schemes: odd and even `R0`, `P` and `W`, empty and long BIP340 messages, and tuples a host must reject. Failure cases such as `k0 = 0` cannot be reached with real hashes, so their vectors state the hash output a test must substitute. The file's `specification_revision` names the revision that last changed it, 0.16.
+`vectors/bip-anti-exfil.json` gives `sk`, `m`, `rho`, `pk`, `hc`, `R0_bytes` and `sig` for both schemes: odd and even `R0`, `P` and `W`, empty and long BIP340 messages, and tuples a host must reject. Failure cases such as `k0 = 0` cannot be reached with real hashes, so their vectors state the hash output a test must substitute. The file's `specification_revision` names the revision that last changed it, 0.16. `vectors/bip-anti-exfil-ecdsa-rfc6979.json` gives `R0_bytes` and `sig` under the alternative ECDSA derivation for the ten valid ECDSA cases, with the same `sk`, `m` and `rho`. They match unmodified secp256k1-zkp byte for byte.
 
 ## Security considerations
 
 **What is proved.** `spec/security-argument.md` gives a game-based reduction in the random oracle model for one honestly generated key used only through this protocol, against a malicious host: a forgery on an unapproved message yields a forgery against plain BIP340 or ECDSA, with a loss factor of `q_s + 1` plus small statistical terms. No cryptographer has reviewed it and it has no whole-proof machine check, so it is a candidate and not an established result.
 
-**What is not proved.** The proof does not cover goal 2, the concrete SHA-256 function, use of the same key with ordinary signing, either scheme under one key, or related keys such as a Taproot output key and its known-offset internal key or non-hardened BIP32 children. The reduction assumes plain ECDSA is unforgeable. The security argument has a candidate extension to related keys, which assumes unforgeability under related keys, for BIP340 and ECDSA, and that assumption is unproved.
+**What is not proved.** The proof does not cover goal 2, the concrete SHA-256 function, use of the same key with ordinary signing, either scheme under one key, the alternative ECDSA derivation, or related keys such as a Taproot output key and its known-offset internal key or non-hardened BIP32 children. The reduction assumes plain ECDSA is unforgeable. The security argument has a candidate extension to related keys, which assumes unforgeability under related keys, for BIP340 and ECDSA, and that assumption is unproved.
 
 **Against a malicious device.** The host checks the nonce point, not its derivation. A device can still choose `k0` freely, including from a backdoor secret, and that is why `rho` must stay secret: anyone who learns `rho` and `k0` can compute the key from a signature. With `rho` secret, Part 2 of the security argument, which is shorter and less reviewed, argues that published signatures depend on what the device holds only through which attempts it refuses, at most about 1.44 bits per expected failed attempt past the reveal. This excludes the user's reaction to failure, timing, and whether a signature is published at all. Counts held by separate hosts add, and a count limit only helps if it stays well below the length of the secret. `R0_bytes` is itself device-controlled output that the host sees, and it MUST NOT be forwarded. Refusals remain a channel, as described under Attempts and failures.
 

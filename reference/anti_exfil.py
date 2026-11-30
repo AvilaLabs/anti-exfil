@@ -283,6 +283,77 @@ def _ecdsa_verify(pk, m, sig, R0, t):
     return V == W or V == _neg(W)
 
 
+def _hmac(key, data):
+    import hmac
+    return hmac.new(key, data, hashlib.sha256).digest()
+
+
+def _rfc6979_candidates(keydata):
+    """RFC 6979 HMAC-SHA256 output blocks as libsecp256k1 produces them: the
+    first is V after initialization updated once, each later one first applies
+    the retry update K = HMAC(K, V || 0x00), V = HMAC(K, V)."""
+    v, k = b"\x01" * 32, b"\x00" * 32
+    k = _hmac(k, v + b"\x00" + keydata)
+    v = _hmac(k, v)
+    k = _hmac(k, v + b"\x01" + keydata)
+    v = _hmac(k, v)
+    first = True
+    while True:
+        if not first:
+            k = _hmac(k, v + b"\x00")
+            v = _hmac(k, v)
+        first = False
+        v = _hmac(k, v)
+        yield v
+
+
+def _ecdsa_k0_rfc6979(d, m, hc):
+    """The alternative derivation: secp256k1-zkp's RFC 6979 nonce with hc as additional data."""
+    keydata = _b32(d) + _b32(int.from_bytes(m, "big") % _N) + hc
+    for cand in _rfc6979_candidates(keydata):
+        k0 = int.from_bytes(cand, "big")
+        if 0 < k0 < _N:
+            return k0
+
+
+def _ecdsa_sign_from_k0(d, m, rho, k0):
+    R0_bytes = _ser33(_mul(k0))
+    kp = (k0 + _ecdsa_t(R0_bytes, rho)) % _N
+    if kp == 0:
+        raise ValueError("final nonce is zero")
+    W = _mul(kp)
+    r = W[0] % _N
+    if r == 0:
+        raise ValueError("r is zero")
+    z = int.from_bytes(m, "big") % _N
+    s = pow(kp, _N - 2, _N) * (z + r * d) % _N
+    if s == 0:
+        raise ValueError("s is zero")
+    if s > (_N - 1) // 2:
+        s = _N - s
+    sig = _b32(r) + _b32(s)
+    if not _ecdsa_verify(_mul(d), m, sig, _mul(k0), _ecdsa_t(R0_bytes, rho)):
+        raise ValueError("internal ECDSA verification failed")
+    return sig
+
+
+def ecdsa_device_commit_rfc6979(sk, m, hc):
+    """Step 2 under the alternative derivation."""
+    d = _secret(sk)
+    _require_bytes("m", m, 32)
+    _require_bytes("hc", hc, 32)
+    return _ser33(_mul(_ecdsa_k0_rfc6979(d, m, hc)))
+
+
+def ecdsa_device_sign_rfc6979(sk, m, rho):
+    """Step 4 under the alternative derivation."""
+    d = _secret(sk)
+    _require_bytes("m", m, 32)
+    _require_bytes("rho", rho, 32)
+    hc = _tagged_hash("s2c/ecdsa/data", rho)
+    return _ecdsa_sign_from_k0(d, m, rho, _ecdsa_k0_rfc6979(d, m, hc))
+
+
 def ecdsa_public_key(sk):
     d = _secret(sk)
     return _ser33(_mul(d))

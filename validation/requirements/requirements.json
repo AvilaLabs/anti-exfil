@@ -6,7 +6,7 @@
   },
   "P": {
    "path": "spec/bip-anti-exfil.md",
-   "sha256": "751fdf195a89ffd1be12b41b973a41d542d867d8736a3d204ad9c2b996a55ae7"
+   "sha256": "678480f0b9b0cc5e2d4aaa7c4d981d86649a7e8dad52a5752f298afd096df6a4"
   }
  },
  "exclusions": [

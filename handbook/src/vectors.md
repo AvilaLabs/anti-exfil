@@ -12,6 +12,8 @@ All vector files are in `vectors/`, and each has a README with its exact layout.
 
 `bip-anti-exfil-boundary.json` adds boundary cases in the same format: device runs that must fail, host rejections that each name the check that refuses them, and tuples a host must accept.
 
+`bip-anti-exfil-ecdsa-rfc6979.json` runs the ten valid ECDSA cases again under the alternative derivation, with the same `sk`, `m` and `rho`. A device using that derivation must produce exactly `R0_bytes` and `sig`, and a host must accept each case. The values match unmodified secp256k1-zkp byte for byte.
+
 ## PSBT vectors
 
 `bip-anti-exfil-psbt.json` has:

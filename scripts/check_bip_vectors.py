@@ -7,7 +7,10 @@ It recomputes every valid vector, runs every rejection through the step 5
 host checks, and replays every forced-hash case through a local hash seam.
 Prints a summary and exits 0 only if everything matches.
 
-Usage: check_bip_vectors.py [--json PATH]
+It also recomputes vectors/bip-anti-exfil-ecdsa-rfc6979.json, the ECDSA
+protocol under the alternative RFC 6979 derivation, with its own HMAC-DRBG.
+
+Usage: check_bip_vectors.py [--json PATH] [--rfc6979-json PATH]
 """
 import hashlib
 import json
@@ -227,10 +230,40 @@ def e_commit(sk, m, hc):
     return ser33(pmul(e_k0(sk, m, hc)))
 
 
-def e_sign(sk, m, rho):
+def hmac256(key, msg):
+    if len(key) > 64:
+        key = sha(key)
+    key = key + b"\x00" * (64 - len(key))
+    return sha(bytes(b ^ 0x5C for b in key) + sha(bytes(b ^ 0x36 for b in key) + msg))
+
+
+def e_k0_rfc6979(sk, m, hc):
+    """Alternative derivation, from the text: RFC 6979 section 3.2 keyed with
+    bytes32(d) || bytes32(int(m) mod n) || hc, first output in [1, n-1]; each
+    output after the first starts with K = HMAC(K, V || 0x00), V = HMAC(K, V)."""
+    d = b2i(sk)
+    if not 0 < d < N:
+        raise Fail("sk")
+    key = i2b(d) + i2b(b2i(m) % N) + hc
+    V, K = b"\x01" * 32, b"\x00" * 32
+    K = hmac256(K, V + b"\x00" + key)
+    V = hmac256(K, V)
+    K = hmac256(K, V + b"\x01" + key)
+    V = hmac256(K, V)
+    for j in range(64):
+        if j:
+            K = hmac256(K, V + b"\x00")
+            V = hmac256(K, V)
+        V = hmac256(K, V)
+        if 0 < b2i(V) < N:
+            return b2i(V)
+    raise Fail("no candidate")
+
+
+def e_sign(sk, m, rho, k0f=None):
     d = b2i(sk)
     hc = e_hc(rho)
-    k0 = e_k0(sk, m, hc)
+    k0 = (k0f or e_k0)(sk, m, hc)
     R0b = ser33(pmul(k0))
     t = b2i(Hash.th("s2c/ecdsa/point", R0b + rho))
     if t >= N:
@@ -498,11 +531,41 @@ def commit_k0(scheme, sk, m, hc):
     return s_k0(sk, m, hc) if scheme == "bip340" else e_k0(sk, m, hc)
 
 
+def run_rfc6979(path, main_doc):
+    doc = json.loads(path.read_text())
+    check(doc.get("keys_are_artificial") is True, "rfc6979: keys_are_artificial flag")
+    default = {c["id"]: c for c in main_doc["ecdsa"]["valid"]}
+    check(sorted(c["id"] for c in doc["valid"]) == sorted(default), "rfc6979: same ids as the protocol file's valid ECDSA cases")
+    for c in doc["valid"]:
+        name = "rfc6979 " + c["id"]
+        sk, m, rho = (hb(c[k]) for k in ("sk", "m", "rho"))
+        base = default.get(c["id"], {})
+        check(all(base.get(k) == c[k] for k in ("sk", "m", "rho", "pk", "hc")), name + ": sk, m, rho, pk, hc as in the protocol file")
+        hc = e_hc(rho)
+        check(e_pub(sk) == hb(c["pk"]) and hc == hb(c["hc"]), name + ": pk and hc")
+        r0 = ser33(pmul(e_k0_rfc6979(sk, m, hc)))
+        check(r0 == hb(c["R0_bytes"]), name + ": R0_bytes")
+        check(r0.hex() != base.get("R0_bytes"), name + ": differs from the default derivation")
+        sig, _ = e_sign(sk, m, rho, e_k0_rfc6979)
+        check(sig == hb(c["sig"]), name + ": sig")
+        check(e_host(*tuple_of(c))[0] is True, name + ": host accepts")
+    return len(doc["valid"])
+
+
 def main():
     path = ROOT / "vectors/bip-anti-exfil.json"
-    if len(sys.argv) == 3 and sys.argv[1] == "--json":
-        path = pathlib.Path(sys.argv[2])
+    rpath = ROOT / "vectors/bip-anti-exfil-ecdsa-rfc6979.json"
+    args = sys.argv[1:]
+    while args:
+        if len(args) >= 2 and args[0] == "--json":
+            path = pathlib.Path(args[1])
+        elif len(args) >= 2 and args[0] == "--rfc6979-json":
+            rpath = pathlib.Path(args[1])
+        else:
+            sys.exit("usage: check_bip_vectors.py [--json PATH] [--rfc6979-json PATH]")
+        args = args[2:]
     doc, stats = run(path)
+    stats["ecdsa_rfc6979_valid"] = run_rfc6979(rpath, doc)
     print(json.dumps(stats, indent=2))
     print("checks run: %d, failures: %d" % (CHECKS, len(FAILS)))
     for f in FAILS:

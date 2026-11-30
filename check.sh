@@ -159,8 +159,11 @@ step_vectors() {
     r=$(flipped_root ctl-boundary bip-anti-exfil-boundary.json sig) && control vec-boundary "gen_boundary_vectors.py --check on a changed file" heavy "${PY[@]}" "$r/scripts/gen_boundary_vectors.py" --check
     step vec-psbt "PSBT vectors and seed vectors: the files are what gen_psbt_vectors.py writes (replays every vector through psbt/)" heavy "${PY[@]}" scripts/gen_psbt_vectors.py --check
     r=$(flipped_root ctl-psbt bip-anti-exfil-psbt.json signature_key) && control vec-psbt "gen_psbt_vectors.py --check on a changed file" heavy "${PY[@]}" "$r/scripts/gen_psbt_vectors.py" --check
-    step vec-indep "independent recomputation of every BIP vector (own curve code, all rejection and forced-hash cases)" heavy "${PY[@]}" scripts/check_bip_vectors.py
+    step vec-rfc6979 "alternative ECDSA derivation: vectors/bip-anti-exfil-ecdsa-rfc6979.json is what gen_rfc6979_vectors.py writes" heavy "${PY[@]}" scripts/gen_rfc6979_vectors.py --check
+    r=$(flipped_root ctl-rfc6979 bip-anti-exfil-ecdsa-rfc6979.json sig) && control vec-rfc6979 "gen_rfc6979_vectors.py --check on a changed file" heavy "${PY[@]}" "$r/scripts/gen_rfc6979_vectors.py" --check
+    step vec-indep "independent recomputation of every BIP vector (own curve code, all rejection and forced-hash cases, and the alternative ECDSA derivation)" heavy "${PY[@]}" scripts/check_bip_vectors.py
     r=$(flipped_root ctl-indep bip-anti-exfil.json sig) && control vec-indep "check_bip_vectors.py on a vector file with one digit changed" heavy "${PY[@]}" scripts/check_bip_vectors.py --json "$r/vectors/bip-anti-exfil.json"
+    r=$(flipped_root ctl-indep-rfc6979 bip-anti-exfil-ecdsa-rfc6979.json sig) && control vec-indep "check_bip_vectors.py on an alternative-derivation file with one digit changed" heavy "${PY[@]}" scripts/check_bip_vectors.py --rfc6979-json "$r/vectors/bip-anti-exfil-ecdsa-rfc6979.json"
 }
 
 step_psbt() {

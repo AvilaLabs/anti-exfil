@@ -8,7 +8,7 @@ True2F's firewalled ECDSA ([Dauterman et al., 2019](https://arxiv.org/abs/1810.0
 
 ## Devices and libraries
 
-- **Blockstream Jade** and **BitBox02** already ship anti-exfil for ECDSA, built on secp256k1-zkp's sign-to-contract module. Their messages have the same layout as this protocol, but their nonce derivation differs, so their bytes don't match these test vectors. A host running this protocol's step 5 accepts their signatures.
+- **Blockstream Jade** and **BitBox02** already ship anti-exfil for ECDSA, built on secp256k1-zkp's sign-to-contract module. Their messages have the same layout as this protocol. Their nonce derivation is the protocol's alternative ECDSA derivation, and their bytes match its test vectors. A host running this protocol's step 5 accepts their signatures.
 - **secp256k1 pull request 1140**, by Marko Bencun and Jonas Nick, proposes sign-to-contract and anti-exfil for BIP340 in libsecp256k1. Review there asked for a specification and a security argument. The `secp1140/` folder runs this protocol's host checks against it unmodified.
 - **Trezor** has an [open pull request](https://github.com/trezor/trezor-firmware/pull/4826) adding ECDSA anti-exfil on the same secp256k1-zkp module.
 
