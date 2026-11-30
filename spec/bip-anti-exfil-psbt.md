@@ -7,7 +7,7 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.18.0
+Version: 0.18.1
 Requires: 66, 143, 174, 340, 341, 342, 370, 371, 373
 ```
 
@@ -135,7 +135,7 @@ A signer SHOULD keep each key to one scheme, by failing on a pair whose derivati
 
 A PSBT with any of these fields in an input map is a request under this protocol. A signer handles exactly the pairs named by these fields and MUST NOT add a signature for any other pair. If it fails on any pair, it fails for the whole PSBT and returns nothing.
 
-Before prompting or producing output, the signer validates the structure, every pair, key ownership, required transaction data, sighashes and script-path mappings. The failures inside step 4 of the protocol, such as `t >= n`, need the computation itself, so they may follow approval. It fails if a pair already has a signature, if it does not hold the key, if the script of a non-Taproot pair neither hashes nor pushes its key, if a key-path pair's identifier differs from a `PSBT_IN_TAP_INTERNAL_KEY` that is present, or if one input has both a key-path and a script-path pair. It looks up keys by identifier and does not depend on the order it holds them in. A request contains one phase; mixed phases fail.
+Before prompting or producing output, the signer validates the structure, every pair, key ownership, required transaction data, sighashes and script-path mappings. Step 2 of the protocol needs the secret key of every pair, so a signer derives its keys before any prompt in any case. The failures inside step 4 of the protocol, such as `t >= n`, need the computation itself, so they may follow approval. It fails if a pair already has a signature, if it does not hold the key, if the script of a non-Taproot pair neither hashes nor pushes its key, if a key-path pair's identifier differs from a `PSBT_IN_TAP_INTERNAL_KEY` that is present, or if one input has both a key-path and a script-path pair. It looks up keys by identifier and does not depend on the order it holds them in. A request contains one phase; mixed phases fail.
 
 - **Host commitment present, randomness absent (first pass):** run step 2 of the protocol, keep the commitment, and add `PSBT_IN_AE_NONCE_COMMITMENT`. If one is already present and differs from the computed value, fail. Add no signature. No approval is needed.
 - **Randomness present (second pass):** if a host commitment or nonce commitment is present and differs from the computed value, fail. After one approval covering the whole PSBT, run step 4 for each pair and add each signature in its field. For version 2, apply the BIP 370 flag updates under the same rule as the host, cumulatively. Then remove every anti-exfil field from every input map and return the PSBT.

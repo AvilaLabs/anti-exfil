@@ -7,7 +7,7 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.18.0
+Version: 0.18.1
 Requires: 340
 ```
 
@@ -236,7 +236,7 @@ Protocol arithmetic is in `reference/anti_exfil.py`. It is for reading and test 
 
 **Out of scope.** This protocol does not address key generation, physical attacks, timing or radio channels, or data a host forwards from the device. It covers single-signer signing only. Multi-party schemes such as MuSig2 and FROST are not covered. A signature made outside this protocol has no protection, so a single ordinary signature under a key can leak that key.
 
-**Implementation.** `t`, `k0`, `k'`, the masked secret and intermediate hash states MUST NOT be logged or disclosed and SHOULD be erased after use. Parties SHOULD process `rho` and values derived from it in constant time. A signing library can leave such values on the stack, and a device concerned with memory readout has to clear them.
+**Implementation.** `t`, `k0`, `k'`, the masked secret and intermediate hash states MUST NOT be logged or disclosed and SHOULD be erased after use. Parties SHOULD process `rho` and values derived from it in constant time. In particular, a host SHOULD compute `t * G` with a constant-time fixed-base multiplication and then add `R0`. A general multiplication by `t` that runs in variable time, such as the public-key tweak in libsecp256k1 and secp256k1-zkp, can leak bits of `t` through timing, and bits of `t` together with a backdoored `k0` are bits of the nonce. The addition that follows involves only public `R0` and `t * G`, and its variable-time branches depend only on whether the two are equal or opposite. A signing library can leave such values on the stack, and a device concerned with memory readout has to clear them.
 
 ## Acknowledgements
 

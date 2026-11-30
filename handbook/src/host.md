@@ -23,6 +23,8 @@ Before sending `rho`, check that `R0_bytes` is a valid point and store it. After
 
 For ECDSA, also require low `s`, and check that the verification point equals `W` or `-W`. Use nothing the device sent other than the signature. Don't forward `R0_bytes`.
 
+Compute `t * G` with a constant-time fixed-base multiplication, such as libsecp256k1's `secp256k1_ec_pubkey_create`, then add `R0`. The library's public-key tweak runs in variable time and can leak bits of `t`, which a backdoored device's maker could turn into bits of the nonce. Our C module does this. secp256k1-zkp and pull request 1140 use the variable-time tweak today.
+
 ## Attempts
 
 An **attempt** is one run of the protocol with one set of `rho` values. Before sending `hc`, record durably that an attempt is open for that device. That way a crash can't hide a failure.

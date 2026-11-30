@@ -2,11 +2,11 @@
  "documents": {
   "B": {
    "path": "spec/bip-anti-exfil-psbt.md",
-   "sha256": "451ff7bc208338b864188a7d1f3bc602b95bfbe596ae91404d755869872c1d60"
+   "sha256": "7d589e3406f264555b53c76283761d08320a497178e83423a0f1003b671d247a"
   },
   "P": {
    "path": "spec/bip-anti-exfil.md",
-   "sha256": "bc0c452aeeef3b06f436cefbb0657e14ddd88563de85b456208d1f961201f3ac"
+   "sha256": "751fdf195a89ffd1be12b41b973a41d542d867d8736a3d204ad9c2b996a55ae7"
   }
  },
  "exclusions": [
