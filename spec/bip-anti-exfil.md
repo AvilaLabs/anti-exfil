@@ -7,7 +7,8 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.20.0
+Discussion: 2026-11-05: https://groups.google.com/d/msgid/bitcoindev/CAOuFX60em-d%3DJW%2BFmQe6G6mP58Gs6kpwuRwVLC5nwT8oO9HsXg%40mail.gmail.com
+Version: 0.21.0
 Requires: 340
 ```
 
@@ -20,6 +21,8 @@ A signing device chooses the nonce in every signature it makes, so a compromised
 A device that controls its nonce can reveal its key to anyone who knows how it chooses nonces. The output looks like any other valid signature, and neither the owner nor a verifier can tell. Dark Skippy showed that a seed can leak in two signatures. Without help from the host, a device can always grind: Pieter Wuille noted in the Delving thread listed under References that `2^b` grinding steps per signature leak `b` bits per signature.
 
 Wuille's 2020 overview describes several schemes, and this document follows its Scheme 6, with a sign-to-contract tweak. Devices already deploy versions of it, and bitcoin-core/secp256k1 pull request 1140 proposes library support. There is no agreed specification. [Sjors Provoost's draft](https://github.com/Sjors/bips/pull/2) of October 2026 covered two-round signing for a single Taproot key path, with proprietary PSBT fields and a plain added tweak. It did not interoperate with this document, and its implementations have since moved to this one. FractalEncrypt's [Airgap Anti-Exfil](https://github.com/FractalEncrypt/seedsigner-anti-exfil-review) project runs ECDSA anti-exfil over animated QR for SeedSigner, Kern and Sparrow, with its own message format. Each implementer has to decide its own byte formats, failure rules and host checks, and several of those decisions affect what is protected, such as whether the host compares a repeated `R0_bytes` or counts a failed attempt.
+
+Bitcoin is moving toward post-quantum signatures, and this document covers only BIP340 and ECDSA on secp256k1. It remains useful during that move. Existing coins can only be moved by signing with the keys that hold them, so the migration is itself a large round of secp256k1 signing, much of it on hardware devices running newly updated firmware, and some hybrid designs under discussion pair a post-quantum signature with a secp256k1 one. A wallet that derives post-quantum keys from the same seed, as the draft PQDESC proposal does, loses those keys too if the seed leaks through a secp256k1 signature. Post-quantum schemes have channels of their own that this document does not address. A SHRINCS or SLH-DSA signature carries a randomizer that only the signer can compute, and ML-DSA signing draws on randomness the signer can choose.
 
 ## Specification
 
@@ -259,6 +262,8 @@ The protocol follows the sign-to-contract variant of Scheme 6 in Pieter Wuille's
 - Dauterman et al., "True2F: Backdoor-resistant authentication tokens", IEEE S&P 2019, section 4.4 of the full version: <https://arxiv.org/abs/1810.04660v4>
 - BIP340, Schnorr Signatures for secp256k1: <https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki>
 - BIP 327, MuSig2 for BIP340-compatible Multi-Signatures: <https://github.com/bitcoin/bips/blob/master/bip-0327.mediawiki>
+- Draft BIP PQDESC, post-quantum key derivation, descriptors and PSBT fields, bitcoin/bips pull request 2409: <https://github.com/bitcoin/bips/pull/2409>
+- Draft BIP SHRINCS, a hash-based semi-stateful signature scheme, bitcoin/bips pull request 2407: <https://github.com/bitcoin/bips/pull/2407>
 
 ## Copyright
 

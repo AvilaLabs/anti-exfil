@@ -7,7 +7,8 @@ Status: Draft
 Type: Specification
 Assigned: ?
 License: MIT
-Version: 0.20.0
+Discussion: 2026-11-05: https://groups.google.com/d/msgid/bitcoindev/CAOuFX60em-d%3DJW%2BFmQe6G6mP58Gs6kpwuRwVLC5nwT8oO9HsXg%40mail.gmail.com
+Version: 0.21.0
 Requires: 66, 143, 174, 340, 341, 342, 370, 371, 373
 ```
 
