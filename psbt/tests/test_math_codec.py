@@ -41,6 +41,36 @@ class Math(unittest.TestCase):
         for v in d["reject"]:
             self.assertIs(AE.ecdsa_host_verify(*(bytes.fromhex(v[k]) for k in ("pk", "m", "rho", "R0_bytes", "sig"))), False, v["id"])
 
+    def test_device_checks_its_own_nonce(self):
+        """Protocol step 4: "The device MUST run the checks in step 5 on `sig` with its own values".
+        A fault in t while signing gives a signature that is valid under the wrong nonce, so plain
+        verification accepts it and only the checks on W catch it."""
+        sk, m, rho = b"\x07" * 32, b"\x21" * 32, b"\x42" * 32
+
+        def first_t_wrong(real):
+            calls = []
+
+            def tweak(*args):
+                calls.append(args)
+                return real(*args) ^ (1 if len(calls) == 1 else 0)
+            return tweak
+
+        with mock.patch.object(AE, "_schnorr_t", first_t_wrong(AE._schnorr_t)):
+            with self.assertRaisesRegex(ValueError, "internal BIP340 verification failed"):
+                AE.device_sign(sk, m, rho)
+        for sign in (AE.ecdsa_device_sign, AE.ecdsa_device_sign_rfc6979):
+            with mock.patch.object(AE, "_ecdsa_t", first_t_wrong(AE._ecdsa_t)):
+                with self.assertRaisesRegex(ValueError, "internal ECDSA verification failed"):
+                    sign(sk, m, rho)
+
+        # the fault does what the test says: the signature it makes is a valid BIP340 signature
+        with mock.patch.object(AE, "_schnorr_t", first_t_wrong(AE._schnorr_t)), \
+                mock.patch.object(AE, "host_verify", lambda *a: True):
+            bad = AE.device_sign(sk, m, rho)
+        pk, R0 = AE.public_key(sk), AE.device_commit(sk, m, AE.host_commit(rho))
+        self.assertTrue(AE._schnorr_verify(pk, m, bad))
+        self.assertFalse(AE.host_verify(pk, m, rho, R0, bad))
+
 
 class Codec(unittest.TestCase):
     def build(self, version):

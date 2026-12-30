@@ -5,7 +5,7 @@ Purpose: measure what simulated backdoored signers leak against the unmodified p
 by the numeric windows coded in `check.py`. Verdicts are computed by the checker from those windows.
 
 Files
-- `signers.py`: loads the reference after checking SHA-256 `f66e5bc75f565a7b8589b834f8400f863e55a659ab0e0994d520eb62ab68d28a`, then
+- `signers.py`: loads the reference after checking SHA-256 `849157e654d26e08698960a51e8e28cecbe0f495973b2e9f65fddab499daeae6`, then
   defines the simulated devices, observers, a seeded SHA-256 DRBG and a secret test
   stream. Only `G`-multiplication is replaced by a table version (compared with the
   reference at load and in `selftest()`); grinding walks R0 or W by adding G.
@@ -34,7 +34,7 @@ are not changed). N is per scheme (BIP340 and ECDSA each):
 | A10, A11 | 100 signatures |
 | A12, A13 | 100 signatures (A12 builds the 65536-entry rho table per scheme) |
 
-A full run takes about 15 minutes on one core (859 s measured).
+A full run takes about 15 minutes on one core (997 s measured).
 
 Decisions and limits
 - Windows: bit accuracy 0.5 +/- 4 SE with SE = sqrt(0.25/n). Mean counts: predicted +/- 4 SE with

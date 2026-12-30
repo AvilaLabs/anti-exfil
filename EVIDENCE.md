@@ -7,7 +7,7 @@ What was tested, what failed and what wasn't tested. None of this shows the prot
 | Check | Result | What it doesn't show |
 |---|---|---|
 | Protocol vectors, recomputed by separate curve code | 768 checks, 0 failures | Generator and checker share an author |
-| Reference suite | 264 tests pass, including the invalid and valid PSBT lists in BIP 174, 370 and 371, BIP 341's wallet vectors, BIP 143's examples and Core's `sighash.json` | Core rows with hash types the reference refuses are left out |
+| Reference suite | 265 tests pass, including the invalid and valid PSBT lists in BIP 174, 370 and 371, BIP 341's wallet vectors, BIP 143's examples and Core's `sighash.json` | Core rows with hash types the reference refuses are left out |
 | Each required and optional form spent on Bitcoin Core 31.1 regtest | Accepted and mined | Core 31.1 can't read PSBT version 2, so those transactions come from our own finalizer. Some exchanges, such as required locktimes and 1-of-2 multisig, ran through the reference and weren't mined |
 | Vector strength: 272 shortcuts planted in a command-line implementation | 207 caught. The other 65 are listed with reasons as beyond the vectors, equivalent or not required. None is an open vector gap | Only shortcuts we thought of. The full set ran before the last refusal vector was added, and the two cases that vector affects were rerun on the final file |
 | Requirements: mutants for each testable rule in the reference, 238 in all | 232 killed. The other 6 read by hand as equivalent, with the reasons in the classes file | The reference only |
@@ -33,6 +33,8 @@ What was tested, what failed and what wasn't tested. None of this shows the prot
 - **The reference host failed early lifecycle runs.** A crash could lose a count, and a failed repeat of step 2 used up the wrong retry budget. Both are corrected.
 - **A generator check fails by its own rule.** Regenerating the exchanges from the two extra implementations reproduces all but `p2tr-script-aggregate-internal-v0` and `-v2`, for the reason in the table. So that rule rests on the reference and our own judgment.
 - **C module.** Valgrind reported one base function at `-O0`, and static tools raised 169 findings, all in base library files. Mull left 82 of 285 mutants alive per base, and the classes are hand-written.
+
+- **The reference BIP340 signer skipped part of its self-check.** The text requires a device to run all of step 5 on its own signature. The reference only ran BIP340 verification, so a fault in the tweak gave a valid signature on the wrong nonce, and a host holding it next to a correct one could solve for the key. A reviewer found it on the BIP pull request. The signer now runs every check, and a test injects that fault. The ECDSA signers and the C module already ran them all.
 
 ## What wasn't tested
 
