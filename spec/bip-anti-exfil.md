@@ -251,6 +251,8 @@ Protocol arithmetic is in `reference/anti_exfil.py`. It is for reading and test 
 
 The protocol follows the sign-to-contract variant of Scheme 6 in Pieter Wuille's 2020 overview of anti-covert-channel signing, which credits earlier work by Stepan Snigirev and Andrew Poelstra among others. Prior art includes True2F's firewalled ECDSA. Marko Bencun and Jonas Nick wrote the library implementation in pull request 1140.
 
+Sjors Provoost implemented the BIP340 protocol for Bitcoin Core, HWI and several device firmwares, and proposed several changes to this text. FractalEncrypt checked an independent ECDSA host against the test vectors.
+
 ## References
 
 - Wuille, "Overview of anti-covert-channel signing techniques", bitcoin-dev, 2020-03-03: <https://lists.linuxfoundation.org/pipermail/bitcoin-dev/2020-March/017667.html>
