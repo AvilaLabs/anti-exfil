@@ -36,68 +36,42 @@ _NEEDS_COMMIT = ('recv_R0_1', 'recv_R0_2', 'bad_R0')
 _NEEDS_REVEAL = ('recv_sig', 'recv_sig_bad', 'user_decline')
 _NEEDS_ANY = ('rej_R0_1', 'rej_R0_2', 'dev_refuse', 'dev_timeout')
 
-# Points where the spec text does not decide a transition. Each is an explicit,
-# labelled choice in the model (never silent). Quotes are lines of the spec file.
+# Points where the model needed a reading of the spec text. Each is an explicit, labelled
+# choice in the model (never silent). Quotes are lines of the spec file.
 SPEC_UNDETERMINED = {
     'U1-ACK-LIFETIME': (
-        'Spec: "An acknowledgement covers exactly one new attempt." It does not say '
-        'whether an acknowledgement given but not yet used survives a restart, or is '
-        'voided by a later failure. Model: it lives in memory only, so a restart voids '
-        'it (the safe direction).'),
+        'Settled for a used one: "An acknowledgement covers exactly one new attempt and is used up in '
+        'the same durable write that records it". Not stated: whether an unused one survives a restart. '
+        'Model: it lives in memory only, so a restart voids it (the safe direction).'),
     'U2-WARNED-WHEN': (
-        'Spec: "If the failure count has risen since the host last warned". Whether the '
-        'host has "warned" when the warning is shown or when the user acknowledges it is '
-        'not stated; if shown, a restart between warning and acknowledgement silently '
-        'clears the requirement. Model: warned means acknowledged and consumed by the '
-        'attempt that follows.'),
+        'Settled: "risen since the user last acknowledged a warning". Model: warned means acknowledged '
+        'and consumed by the attempt that follows.'),
     'U3-RESET-OWED': (
-        'Spec: "The count resets only by an explicit user action that states what is '
-        'being cleared." It requires a warning when the count "has risen since the '
-        'host last warned". After a reset it is not stated whether the next attempt '
-        'still needs a warning. Model (cfg.reset_clears_owed, default True): a reset '
-        'clears the owed warning. I3 "after any failure" read literally would keep it.'),
+        'Settled: "A reset clears any pending warning". Model: cfg.reset_clears_owed, default True.'),
     'U4-UNSOLICITED-IDLE': (
-        'It lists "a message the host did not request" as a failure event, and '
-        'adds one "at the first failure event in an attempt". A message arriving when no '
-        'attempt is open has no attempt to charge. Model: ignored, no charge.'),
+        'Settled: "Outside any attempt the host only discards it". Model: ignored, no charge.'),
     'U5-UNSOLICITED-OUTSTANDING': (
-        'It does not say whether an unrequested message arriving while a different '
-        'response is outstanding answers that request. Model: the unsolicited event '
-        'is only produced when nothing is outstanding.'),
+        'Not stated: whether an unrequested message arriving while a different response is outstanding '
+        'answers that request. Model: the unsolicited event is only produced when nothing is outstanding.'),
     'U6-UNREADABLE-COUNT': (
-        'Spec: "A host that cannot read its records for a device MUST treat that device '
-        'as having a recorded failure." The prior count is unreadable by definition, so '
-        'the count after the event is not determined, and I8/I15 cannot be judged '
-        'numerically. Model: the unreadable record stands for a read fault of a record '
-        'that still exists, and one failure is added once (not once for the record and '
-        'once for any open attempt).'),
+        'Settled: "MUST treat that device as having a count of at least one". Model: the unreadable record '
+        'stands for a read fault of a record that still exists, and one failure is added once (not once for '
+        'the record and once for any open attempt).'),
     'U7-DECLINE-ATTEMPT': (
-        'Spec: "need not count a decline the user confirms was unrelated". Whether the '
-        'attempt then counts as Abandoned (the spec requires "no response outstanding", but a '
-        'refusal is a response) or Failed is not stated, and "exactly once '
-        'for an attempt with any failure event" (I10) conflicts with not counting. '
-        'Model: the attempt ends, count unchanged, I10 exempts this event.'),
+        'Settled: an unrelated decline "is not a failure event" and ends the attempt "as abandoned, or as '
+        'failed if a failure was already recorded in the attempt". Model: the attempt ends, count unchanged.'),
     'U8-RETRY-TRIGGER': (
-        'Spec: "the host MAY retry a bounded number of times. Three retries per step is a '
-        'reasonable default." It does not say whether a repeat send without a preceding '
-        'failure is a retry, or what "per step" means for step 3 and 4 together. Model: '
-        'a retry is a repeat send after a failure event; commit and reveal each have their '
-        'own budget of cfg.B retries.'),
+        'Settled: "Three retries for each of steps 2 and 4". Model: a retry is a repeat send after a failure '
+        'event; commit and reveal each have their own budget of cfg.B retries.'),
     'U9-WRITE-ATOMICITY': (
-        'Spec: "add one, durably, at the first failure event ... at most once per '
-        'attempt" with "At startup, an attempt still recorded as open counts as '
-        'failed". If the increment and the attempt record are separate writes, a restart '
-        'between them charges twice. The text does not require one atomic write. Model: '
-        'one atomic write (count, owed flag and record state together).'),
+        'Settled: "in one atomic write with the attempt\'s state". Model: count, owed flag and record state '
+        'are written together.'),
     'U10-MARKED-RESTART': (
-        'Spec: "It is not started until the host has durably recorded it as open" with '
-        '"an attempt still recorded as open counts as failed". A restart after the record '
-        'and before hc is sent charges a failure although the device saw nothing. Model: '
-        'charged, as the text reads.'),
+        'Settled: "At startup, an attempt still recorded as open counts as failed", also when the restart '
+        'came before hc was sent. Model: charged.'),
     'U11-STEP2-AFTER-REVEAL': (
-        'It allows repeating step 3 and 4 "after a repeated step 2 returns an unchanged '
-        'R0_bytes". It does not say whether a repeated step 2 is required, optional, or '
-        'itself counted against the budget. Model: optional; own budget.'),
+        'Settled: "It MAY first repeat step 2, and then goes on only if `R0_bytes` is unchanged". Model: '
+        'optional; own budget.'),
 }
 
 

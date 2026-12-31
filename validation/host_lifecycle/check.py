@@ -157,7 +157,7 @@ def main():
     else:
         overall_label = overall
     for k, text in M.SPEC_UNDETERMINED.items():
-        print('UNDETERMINED %s: %s' % (k, text))
+        print('TEXT %s: %s' % (k, text))
     print('OVERALL: %s%s' % (overall_label, '' if not reasons else ' (' + '; '.join(reasons) + ')'))
     elapsed = time.monotonic() - t0
     print('elapsed %.1f s' % elapsed)

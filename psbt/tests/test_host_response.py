@@ -545,6 +545,34 @@ class ChoosingPairs(HostBase):
         self.assertEqual(res.pairs[0].index, 0)
         self.assertTrue(any("lists no leaf" in n for n in res.notes))
 
+    def test_records_that_form_no_pair_are_reported_beside_a_key_path_pair(self):
+        """Choosing pairs: the same notices are due on an input whose key-path pair is chosen, but not for the internal key's own record."""
+        form, dev = K.Form("p2tr-key"), K.Form("p2wpkh", label="device-extra")
+        rig = self.mkrig([form], host_keys=[K.pub33(form.a), K.pub33(dev.a)], signer_keys=[form.a])
+        m = rig.psbt.inputs[0]
+        m[b"\x16" + K.xonly(form.a)] = b"\x00" + b"\x00" * 4
+        self.assertEqual(rig.host.start(rig.request_bytes).notes, [])
+        rig = self.mkrig([form], host_keys=[K.pub33(form.a), K.pub33(dev.a)], signer_keys=[form.a])
+        for leaves, want in (([], "lists no leaf"), ([b"\x07" * 32], "listed with no script")):
+            rig.psbt.inputs[0][b"\x16" + K.xonly(dev.a)] = C.compact(len(leaves)) + b"".join(leaves) + b"\x00" * 4
+            notes = []
+            pairs = rig.host.select_pairs(rig.psbt, notes)
+            self.assertEqual([p.keyid for p in pairs], [K.xonly(form.a)])
+            self.assertEqual([want in n for n in notes], [True], notes)
+
+    def test_key_path_of_an_output_with_a_tree_is_an_optional_form(self):
+        """Optional forms: "the Taproot key path of an output that has a script tree"; the required key path stays."""
+        for name, ok in (("p2tr-key", True), ("p2tr-key-root", False)):
+            rig = self.mkrig([K.Form(name)])
+            rig.host.optional_forms = False
+            if ok:
+                self.assertEqual(len(K.pairs_of(rig)), 1)
+                rig.host.start(rig.request_bytes)
+            else:
+                with self.assertRaises(H.HostRefusal) as cm:
+                    rig.host.start(rig.request_bytes)
+                self.assertEqual(cm.exception.code, "optional_form_unsupported")
+
     def test_musig_and_aggregate_fail_not_ignored(self):
         for name in ("p2tr-key", "p2tr-script"):
             form = K.Form(name)

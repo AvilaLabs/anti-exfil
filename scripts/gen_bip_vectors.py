@@ -566,6 +566,26 @@ def make_isolated_rejects(scheme):
         step, iso = 1, "parse33(pk) must succeed"
     out.append(iso_reject(scheme, "pk-off-curve", "isolated_pk_off_curve", iso, text, step, None,
                           (pkbad, m, rho, R0b, sig), False))
+    if scheme == "bip340":
+        # every check passes except that the point BIP340 Verify recomputes has odd y
+        name = "R-odd-y"
+        seed, sk, rho, m = iso_keys(scheme, name)
+        pk, d = ref._schnorr_pub(int.from_bytes(sk, "big"))
+        for a in range(1, 100):
+            R0b = ref._ser33(ref._mul(a))
+            t = int.from_bytes(ref._tagged_hash(sc["point_tag"], R0b + rho), "big")
+            kp = (a + t) % N
+            W = ref._mul(kp)
+            if t < N and W[1] % 2 == 1:
+                break
+        rb = b32(W[0])
+        e = int.from_bytes(ref._tagged_hash("BIP0340/challenge", rb + pk + m), "big") % N
+        sig = rb + b32((kp + e * d) % N)
+        out.append(iso_reject(
+            scheme, name, "isolated_R_odd_y", "BIP340 Verify: the recomputed point must have even y",
+            "The signer did not negate the final nonce although y(W) is odd. R0 is %d*G, x(W) equals the first half of sig, "
+            "and s*G - e*P has the right x but odd y, so only the even-y check of BIP340 Verify refuses it." % a,
+            5, seed, (pk, m, rho, R0b, sig), False))
     # R0_bytes does not parse; the signature uses nonce t, so it holds when R0 is dropped
     x_ok = b32(ref._G[0])
     for name, r0, text in (
@@ -644,7 +664,38 @@ def make_isolated_forced(scheme):
                   "sig = (x(R0), n). Reduced mod n the s half is 0, which would satisfy R = s*G - e*P, so only "
                   "the range check s < n refuses it." % (e, e),
                   "BIP340 Verify: s must be below n", step=5, seed=seed)
+        # the nonce hash is reduced mod n, not refused: n + 1 gives k0 = 1
+        seed, sk, rho, m = iso_keys(scheme, "k0-reduced")
+        with MultiSeam({ntag: N + 1}):
+            hc = ref.host_commit(rho)
+            r0 = ref.device_commit(sk, m, hc)
+            sig = ref.device_sign(sk, m, rho)
+        assert r0 == ref._ser33(ref._G)
+        out.append({"id": "bip340-forced-isolated-k0-reduced", "requires_hash_override": True,
+                    "isolates": "step 2: k0 = int(hash) mod n, so an output above n is reduced and not refused",
+                    "comment": "The nonce hash returns n + 1, so k0 = 1 and R0 = G. The device must return exactly R0_bytes and sig. "
+                    "A device that fails on an output of n or more, as the ECDSA protocol does, fails this case.",
+                    "operations": ["device_commit", "device_sign"], "forced_hash": forced(ntag, N + 1, "k0 = (n + 1) mod n = 1"),
+                    "seed": seed, "sk": hx(sk), "m": hx(m), "rho": hx(rho), "hc": hx(hc), "R0_bytes": hx(r0), "sig": hx(sig),
+                    "expected": "device_produces"})
     else:
+        # V has x = r and W has x = r + n: an ordinary valid signature with x(W) mod n = r, whose V is neither W nor -W
+        seed, _, rho, m = iso_keys(scheme, "V-not-W")
+        r = next(r for r in range(1, 1000) if ref._lift_x(r) is not ref._INF and ref._lift_x(r + N) is not ref._INF)
+        V, W = ref._lift_x(r), ref._lift_x(r + N)
+        s = int.from_bytes(H(seed + "/s"), "big") % HALF + 1
+        z = int.from_bytes(m, "big") % N
+        si = pow(s, -1, N)
+        Q = ref._mul(pow(r * si, -1, N), ref._add(V, ref._neg(ref._mul(z * si % N))))
+        pk = ref._ser33(Q)
+        sig = b32(r) + b32(s)
+        assert ref._parse33(pk) == Q
+        host_case("V-not-W", "reject", [forced(ptag, 0, "t = 0, so W = R0")], (pk, m, rho, ref._ser33(W), sig),
+                  "The point-tweak hash returns 0, so W = R0, whose x coordinate is n + %d. The signature is an ordinary valid low-s "
+                  "signature for pk with r = %d, and x(W) mod n equals r, but verification recomputes the point V with x coordinate "
+                  "%d. V is neither W nor -W, and only comparing the points refuses it. s is SHA256(seed || \"/s\") mod (n-1)/2, plus 1, "
+                  "and pk is solved from V, so no secret key is known." % (r, r, r),
+                  "V must equal W or -W", step=5, seed=seed)
         v, tv = 11, 13
         for name, target in (("s-one", 1), ("s-low-limit", HALF)):
             seed, sk, rho, _ = iso_keys(scheme, name)
@@ -673,13 +724,18 @@ def make_isolated_forced(scheme):
                       lead + "The signature is valid and the host must accept it. A host whose s check is off by "
                       "one at the %s refuses it." % ("bottom (s = 1)" if target == 1 else "low-s limit (s <= (n-1)/2)"),
                       "host step 4: 0 < s <= (n-1)/2 includes both ends", seed=seed)
+            if target == HALF:
+                host_case("s-above-low-limit-host", "reject", fh[:1], (pk, m, rho, r0, sig[:32] + b32(HALF + 1)),
+                          "The signature of the previous case with s replaced by n - s = (n-1)/2 + 1, the smallest high s. It satisfies "
+                          "the ECDSA equation, so only the low-s limit refuses it.",
+                          "host step 4: s <= (n-1)/2 excludes the next value", step=4, seed=seed)
     return out
 
 
 def build():
     doc = {
         "title": "Anti-exfil signing for BIP340 and ECDSA: test vectors",
-        "specification_revision": "0.16",
+        "specification_revision": "0.22",
         "license": "MIT",
         "keys_are_artificial": True,
         "encoding": "All byte strings are lowercase hex. An empty message is the empty string.",

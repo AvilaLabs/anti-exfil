@@ -460,13 +460,13 @@ class Bullets(LifeBase):
         self.assertEqual(rig.ui.warnings, [])
 
     def test_decline_counts_unless_user_confirms_it_was_unrelated(self):
-        """Attempts: "need not count a decline the user confirms was unrelated to what the device showed ... A decline because the device showed something unexpected counts, because a device can induce it.\""""
+        """Attempts: "Any other refusal counts, including a decline because the device showed something unexpected, because a device can induce it.\""""
         # two separate answers: declined on the device, and unrelated to what it showed
         ui = K.AckUI(declined=True, unrelated=True)
         rig = self.mkrig([T.honest, T.refuse], ui=ui)
         with self.assertRaises(H.AttemptAbandoned) as cm:
             rig.host.sign(rig.request_bytes)
-        self.assertEqual(cm.exception.code, "declined_on_device")      # ends as Abandoned: "A decline left uncounted ... also ends this way"
+        self.assertEqual(cm.exception.code, "declined_on_device")      # ends as Abandoned: "An unrelated decline ... also ends this way"
         self.assertEqual(ui.asked, ["declined", "unrelated"])
         self.assertEqual(rig.store.failures("dev-A"), 0)
         self.assertEqual(self.record(rig)["open"], {})
@@ -502,6 +502,25 @@ class Bullets(LifeBase):
         with self.assertRaises(H.AttemptFailed):
             rig.host.sign(rig.request_bytes)
 
+    def test_restart_while_asking_about_a_decline_counts(self):
+        """Attempts: "The attempt stays recorded as open while the host asks, so a restart before the user answers counts as a failure.\""""
+        for question in ("declined_on_device", "decline_unrelated_to_display"):
+            for before, calls in (([], 2), ([T.timeout], 3)):         # no failure yet, and one already counted
+                ui = K.AckUI(declined=True, unrelated=True)
+
+                def die():
+                    raise Kill()
+                setattr(ui, question, die)
+                rig = self.mkrig([T.honest] + before + [T.refuse], ui=ui)
+                with self.assertRaises(Kill):
+                    rig.host.sign(rig.request_bytes)
+                self.assertEqual(rig.link.calls, calls)
+                self.assertEqual(len(self.record(rig)["open"]), 1)
+                self.assertEqual(rig.store.failures("dev-A"), len(before), "not counted before the answer")
+                self.restart(rig)
+                self.assertEqual(H.Store(rig.store_path).failures("dev-A"), 1)
+                self.assertEqual(self.record(rig)["open"], {})
+
     def test_confirmed_decline_after_a_counted_failure_ends_the_attempt_charged_once(self):
         """Attempts: the attempt already holds a failure, so it cannot be Abandoned; the declined request is not retried."""
         ui = K.AckUI(declined=True, unrelated=True)
@@ -512,6 +531,35 @@ class Bullets(LifeBase):
         self.assertEqual(rig.link.calls, 3, "no retry after the user declined")
         self.assertEqual(rig.store.failures("dev-A"), 1)
         self.assertEqual(self.record(rig)["open"], {})
+
+    def test_device_that_no_longer_supports_the_protocol(self):
+        """Backward compatibility: "If a device so recorded later reports that it does not implement the protocol, the host
+        MUST count a failure for it, once for the attempt if one is open and otherwise by adding one to its count, and MUST warn the user\""""
+        def unsupported(req, real):
+            raise T.DeviceUnsupported("unknown command")
+        warned = []
+
+        def ui():
+            u = K.AckUI()
+            u.warn_no_longer_supported = warned.append
+            return u
+        # never completed: an ordinary failed attempt, and nothing at all outside one
+        rig = self.mkrig([unsupported], ui=ui())
+        self.assertFalse(rig.host.device_unsupported())
+        self.assertEqual(rig.store.failures("dev-A"), 0)
+        with self.assertRaises(H.AttemptFailed) as cm:
+            rig.host.sign(rig.request_bytes)
+        self.assertEqual((cm.exception.code, rig.link.calls, rig.store.failures("dev-A"), warned), ("unsupported", 1, 1, []))
+        # completed once, also across a reset and a restart: counted and warned, in an attempt and outside one
+        rig = self.mkrig([T.honest, T.honest, unsupported], ui=ui())
+        rig.host.sign(rig.request_bytes)
+        rig.host.reset_failures()
+        rig.host = self.restart(rig)
+        with self.assertRaises(H.AttemptFailed):
+            rig.host.sign(rig.request_bytes)
+        self.assertEqual((rig.store.failures("dev-A"), warned), (1, ["dev-A"]))
+        self.assertTrue(rig.host.device_unsupported())
+        self.assertEqual((rig.store.failures("dev-A"), warned), (2, ["dev-A", "dev-A"]))
 
     def test_unsolicited_message_during_an_attempt_via_poll(self):
         """Attempts: "A message the host did not request does not end the attempt\"; outside one it is discarded."""
@@ -556,6 +604,7 @@ class Bullets(LifeBase):
         self.assertTrue(rig.host.reset_failures())
         self.assertIn("1 recorded failure", rig.ui.resets[0])
         self.assertIn("dev-A", rig.ui.resets[0])
+        self.assertIn("already leaked stays leaked", rig.ui.resets[0])
         self.assertEqual(rig.store.failures("dev-A"), 0)
         rig = self.mkrig([T.timeout] * 4, ui=H.UI())
         with self.assertRaises(H.AttemptFailed):

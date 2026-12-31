@@ -191,6 +191,17 @@ class SignerPhases(SignerBase):
                 rig.signer.sign(d2)
             self.assertEqual(cm.exception.code, "not_approved")
 
+    def test_approval_holds_the_scripts_and_amounts_the_signatures_commit_to(self):
+        """User approval: "Approval MUST cover everything the signature commits to\""""
+        w, t = K.Form("p2wsh-2of3"), K.Form("p2tr-key")
+        rig = self.rig([K.Inp(w), K.Inp(t, value=70000)])
+        rig.host.sign(rig.request_bytes)
+        d = rig.approve.seen[0]
+        by = {s["input"]: s for s in d["signatures"]}
+        self.assertEqual(by[0]["script"], w.witness_script.hex())
+        self.assertEqual([i["spent_script"] for i in d["inputs"]], [w.spk.hex(), t.spk.hex()])
+        self.assertEqual([i["amount"] for i in d["inputs"]], [i.value for i in rig.inputs])
+
     def test_approval_describes_path_leaf_sighash(self):
         """Approval and fees: "Approval covers what the signature commits to, including the spend path and leaf.\""""
         rig = self.rig([K.Inp(K.Form("p2tr-script"), sighash=0x83)])
@@ -924,12 +935,15 @@ class RuleGaps(SignerBase):
             self.assertTrue(rig.signer.sign(data))
 
     def test_required_forms_work_with_optional_forms_off(self):
-        """Required forms: "Signers MUST support P2PKH, P2WPKH, P2SH-P2WPKH, the Taproot key path, and P2WSH and P2SH-P2WSH whose witness script is exactly one of:\""""
+        """Required forms: every one works. The key path of an output with a script tree is optional and does not."""
         for name in K.REQUIRED_FORMS:
             rig = self.setup_form(name)
             rig.signer.optional_forms = False
             data, _, _ = self.first()
-            self.assertTrue(rig.signer.sign(data), name)
+            if name == "p2tr-key-root":
+                self.fails(data, "optional_form_unsupported")
+            else:
+                self.assertTrue(rig.signer.sign(data), name)
 
     def test_sixteen_key_multisig(self):
         """Required forms: "`OP_m <key> ... <key> OP_n OP_CHECKMULTISIG`, with `1 <= m <= n <= 16`\""""

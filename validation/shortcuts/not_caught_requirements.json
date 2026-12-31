@@ -132,5 +132,20 @@
   "class": "not_required",
   "reason": "The patched branch only appends a notice: a device key in an uncompressed derivation record is told to the user on an input with no pair, and the mutant tells the user about any such record. Telling the user is a SHOULD and the notice has no output in the contract. The mutant's description, 'refuses', is stale. The host-only vector host-accepts-uncompressed-record-of-a-key-that-is-not-a-device-key stays in the file.",
   "sentence": "spec/bip-anti-exfil-psbt.md: \"It SHOULD also tell the user about a listed leaf with no script, a `PSBT_IN_TAP_BIP32_DERIVATION` record that lists no leaf and names a device key other than the internal key, a device key found only in an uncompressed derivation record, and a device key found only in a script with no derivation record, since none of these forms a pair.\""
+ },
+ {
+  "id": "N131-reset-prompt",
+  "class": "beyond_vectors",
+  "reason": "The mutant changes only the wording of the reset prompt. The contract's reset command prints the count and RESET or NOT_RESET, and no prompt text."
+ },
+ {
+  "id": "N132-unsupported-uncounted",
+  "class": "beyond_vectors",
+  "reason": "Needs a device that says it does not implement the protocol after it has completed an attempt. The contract has no such answer, so no vector can carry it."
+ },
+ {
+  "id": "N133-unsupported-no-warning",
+  "class": "beyond_vectors",
+  "reason": "Needs a device that says it does not implement the protocol after it has completed an attempt; see N132."
  }
 ]

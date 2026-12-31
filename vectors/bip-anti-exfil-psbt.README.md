@@ -48,8 +48,9 @@ input and reuse its store; the SHOULD rules of that section (a limit on the coun
 retry) are not tested, because a conforming host may do otherwise. `psbt/tests/test_lifecycle.py` holds the rest. A scenario or
 fact marked `requires_contract` 2 or 3 needs the reset command, the decline answers, the user stop or the log of the harness's command
 line contract (`validation/shortcuts/CLI_CONTRACT.md`). A signer refusal marked `conditional` (`signer-no-ae-fields`) applies only to an
-implementation with no ordinary signing path. A case marked `optional_form` needs a form the text makes optional (the Taproot script path), so a
-signer that does not support it fails it for that reason. `user_changes_transaction` on a lifecycle step is the user's choice to change the
+implementation with no ordinary signing path. A case marked `optional_form` needs a form the text makes optional, and an
+exchange marked `optional_sighash` a type other than `SIGHASH_ALL` and `SIGHASH_DEFAULT`, so a signer that does not support it fails it for
+that reason. A signer refusal marked `may_accept` is one the text lets a signer accept instead. `user_changes_transaction` on a lifecycle step is the user's choice to change the
 transaction after a failure. `host-accepts-uncompressed-record-of-a-key-that-is-not-a-device-key` tests the host only, because a signer that holds a seed
 MAY fail on any uncompressed derivation record. The host's `host_result`
 for PSBT version 2 includes `PSBT_GLOBAL_TX_MODIFIABLE`; compare it. One exchange (`p2wpkh-signer-holds-key-of-unrequested-input-v0`) leaves an

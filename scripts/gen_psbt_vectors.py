@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate vectors/bip-anti-exfil-psbt.json, vectors/bip-anti-exfil-psbt-seed.json and vectors/bip-anti-exfil-psbt.README.md, the PSBT test
-vectors for revision 0.17 of the anti-exfil PSBT document.
+vectors for revision 0.22 of the anti-exfil PSBT document.
 
 Every key is artificial and derived from a labelled seed with SHA256, and `rho` is derived from a labelled
 seed too. `rho` is injected only here, through the host's `rho_source` argument; the host's normal path draws
@@ -448,6 +448,7 @@ class Gen:
         p.inputs[0][b"\x03"] = b"\x00\x00\x00\x00"
         add("signer-sighash-present-zero-ecdsa", "... and on a present zero for ECDSA.", "sighash_zero_ecdsa", r, K.req_first(p, [pr])[0], "first",
             note="A signer whose PSBT library cannot tell a present zero from an absent field MAY treat it as absent and sign SIGHASH_ALL.")
+        cases[-1]["may_accept"] = True
         for name in ("p2wpkh", "p2tr-key"):
             for pass_ in ("first", "second"):
                 K._counter[0] = 0
@@ -1369,7 +1370,7 @@ class Gen:
                 sc["requires_contract"] = requires
             out.append(sc)
         h2 = ["honest", "honest"]
-        cnt = "A host that cannot read its records for a device MUST treat that device as having a count of one."
+        cnt = "A host that cannot read its records for a device MUST treat that device as having a count of at least one."
         scenario("lc-restart-counts-open-attempt", "At startup, an attempt still recorded as open counts as failed.",
                  lambda run, junk, reset: (run(["kill"], "killed"), run([], (5, "NOT_ACKNOWLEDGED", 1))))
         scenario("lc-restart-after-counted-failure-counts-once", "At startup, an attempt still recorded as open counts as failed; an attempt that already holds a failure is not charged again.",
@@ -1385,10 +1386,10 @@ class Gen:
                  lambda run, junk, reset: run([("honest", [unsol]), ("honest", [unsol])], (0, "RESULT", 1)))
         scenario("lc-unsolicited-line-before-attempt", "Outside any attempt the host discards a message it did not request.",
                  lambda run, junk, reset: run(h2, (0, "RESULT", 0), pre=[unsol]))
-        scenario("lc-decline-answers", "A host need not count a decline the user confirms was unrelated to what the device showed. A decline because the device showed something unexpected counts.",
+        scenario("lc-decline-answers", "A refusal the user confirms was their own decline, for a reason unrelated to what the device showed, is not a failure event and ends the attempt as abandoned. Any other refusal counts.",
                  lambda run, junk, reset: (run(["honest", "err"], (6, "ABANDONED", 0), declined=True, unrelated=True),
                                            run(["honest", "err"], (3, "FAILED", 1), declined=True, unrelated=False)), requires=2)
-        scenario("lc-confirmed-decline-after-counted-failure", "An attempt that already holds a failure cannot be abandoned; a confirmed decline is not retried.",
+        scenario("lc-confirmed-decline-after-counted-failure", "An unrelated decline ends the attempt as failed if a failure was already recorded in the attempt. It is not retried.",
                  lambda run, junk, reset: run(["bad", "honest", "err"], (3, "FAILED", 1), declined=True, unrelated=True, retries=2), requires=2)
         scenario("lc-reset-needs-confirmation", "The count resets only by an explicit user action that states what is being cleared.",
                  lambda run, junk, reset: (run(["bad"], (3, "FAILED", 1)), reset(False, (7, "NOT_RESET", 1)), reset(True, (0, "RESET", 0))), requires=2)
@@ -1436,6 +1437,20 @@ def _retarget(form, script):
     _, q, par = S.tweaked_xonly(form.internal, form.root)
     form.control = bytes([0xC0 | par]) + form.internal + sh
     form.spk = b"\x51\x20" + q
+
+
+OPTIONAL_FORMS = ("p2tr-key-root", "p2sh-single", "p2sh-2of3", "p2tr-script", "p2tr-multi_a")
+
+
+def mark_optional(exchanges):
+    """Mark the exchanges a conforming signer may refuse: an optional spend form, or a sighash type other than SIGHASH_ALL and SIGHASH_DEFAULT."""
+    for e in exchanges:
+        used = {p["input"] for p in e["pairs"]}
+        if any(e["inputs"][i]["form"] in OPTIONAL_FORMS for i in used):
+            e["optional_form"] = True
+        if any(p["sighash_type"] not in (0, 1) for p in e["pairs"]):
+            e["optional_sighash"] = True
+    return exchanges
 
 
 def build(signer_side_only=False):
@@ -1643,10 +1658,11 @@ def build(signer_side_only=False):
                            ["p2tr-key", "p2tr-key"], v, [0x01, 0x01], utxo="wit", labels=["vec", "vec-2"])
             assert len(e["pairs"]) == 2
             ex.append(e)
+        mark_optional(ex)
         facts = g.user_facts(ex)
         doc = {
             "title": "Anti-exfil PSBT fields: test vectors",
-            "specification_revision": "0.17",
+            "specification_revision": "0.22",
             "license": "MIT",
             "keys_are_artificial": True,
             "encoding": "All byte strings are lowercase hex. PSBTs are serialized with keys sorted within each map; a reader must not depend on order.",
@@ -1656,14 +1672,17 @@ def build(signer_side_only=False):
             "classes": {
                 "exchanges": "host_psbt is the host's own PSBT. A host given host_psbt, the keys in device_keys and the rho values must send first_request, "
                              "accept first_response, send second_request, accept second_response and produce host_result. A signer given a request must produce "
-                             "the response. final_transaction is host_result finalized, and was accepted and mined by Bitcoin Core on regtest (see README).",
+                             "the response, unless the case is marked optional_form (it uses a spend form a signer may leave out), marked optional_sighash (it uses a sighash type a "
+                             "signer may refuse), or uses a scheme the signer does not implement. Such a signer fails instead. final_transaction is host_result finalized; the README says which were "
+                             "mined by Bitcoin Core on regtest. It is null where an input stays unsigned.",
                 "signer_refusals": "A signer holding the secret keys listed must fail on the request, and return nothing. reason_code is a label from the "
                                    "reference code; only the failure is normative. A case marked conditional applies only under the stated condition: "
                                    "a signer that has an ordinary signing path may return the PSBT, signed or not, but never with an anti-exfil field. A case "
                                    "marked optional_form needs a form the text makes optional (the Taproot script path); a signer that does not support it fails "
-                                   "for that reason, and Jade's stated limits apply.",
-                "host_refusals": "The host runs the exchanges in order; the last response is tampered, or an earlier one is rejected. The host must fail the "
-                                 "attempt, copy nothing from the response, and count one failure.",
+                                   "for that reason. A case marked may_accept is one the text lets a signer accept instead, as its note says.",
+                "host_refusals": "The host runs the exchanges in order; the last response is tampered, or an earlier one is rejected. The host must reject "
+                                 "that response, copy nothing from it, and count one failure. max_retries is the number of retries the host is set to make; when they are used up the attempt has failed. "
+                                 "It is 0 in most cases, so that the one bad response ends the attempt.",
                 "host_accepts": "Responses that differ from the request in an allowed way, and requests the host must go on with. The host must accept them and "
                                 "count no failure. Only the host is tested: the responses are those of a signer that holds a list of keys.",
                 "request_refusals": "The host must refuse before recording an attempt. This is not an attempt and counts for nothing. A case marked optional_form "
@@ -1701,13 +1720,13 @@ def build_seed():
     bip8x = check_against_bip84_bip86()
     g = Gen()
     try:
-        ex = g.seed_exchanges()
+        ex = mark_optional(g.seed_exchanges())
     finally:
         g.close()
     master_k, master_c = bip32_master(TEST_SEED)
     return {
         "title": "Anti-exfil PSBT fields: test vectors from the BIP39 test mnemonic",
-        "specification_revision": "0.16",
+        "specification_revision": "0.22",
         "license": "MIT",
         "keys_are_artificial": True,
         "note": ("Companion of bip-anti-exfil-psbt.json for a device that holds a seed and cannot load raw keys. Same schema as its `exchanges`, with the "
@@ -1785,8 +1804,9 @@ input and reuse its store; the SHOULD rules of that section (a limit on the coun
 retry) are not tested, because a conforming host may do otherwise. `psbt/tests/test_lifecycle.py` holds the rest. A scenario or
 fact marked `requires_contract` 2 or 3 needs the reset command, the decline answers, the user stop or the log of the harness's command
 line contract (`validation/shortcuts/CLI_CONTRACT.md`). A signer refusal marked `conditional` (`signer-no-ae-fields`) applies only to an
-implementation with no ordinary signing path. A case marked `optional_form` needs a form the text makes optional (the Taproot script path), so a
-signer that does not support it fails it for that reason. `user_changes_transaction` on a lifecycle step is the user's choice to change the
+implementation with no ordinary signing path. A case marked `optional_form` needs a form the text makes optional, and an
+exchange marked `optional_sighash` a type other than `SIGHASH_ALL` and `SIGHASH_DEFAULT`, so a signer that does not support it fails it for
+that reason. A signer refusal marked `may_accept` is one the text lets a signer accept instead. `user_changes_transaction` on a lifecycle step is the user's choice to change the
 transaction after a failure. `host-accepts-uncompressed-record-of-a-key-that-is-not-a-device-key` tests the host only, because a signer that holds a seed
 MAY fail on any uncompressed derivation record. The host's `host_result`
 for PSBT version 2 includes `PSBT_GLOBAL_TX_MODIFIABLE`; compare it. One exchange (`p2wpkh-signer-holds-key-of-unrequested-input-v0`) leaves an

@@ -29,7 +29,7 @@ Compute `t * G` with a constant-time fixed-base multiplication, such as libsecp2
 
 An **attempt** is one run of the protocol with one set of `rho` values. Before sending `hc`, record durably that an attempt is open for that device. That way a crash can't hide a failure.
 
-An attempt ends as completed, abandoned or failed. It is abandoned only if the user stops or changes the request before `rho` is sent, for a reason that has nothing to do with the device. Anything else that ends it unsuccessfully is a failure.
+An attempt ends as completed, abandoned or failed. It is abandoned only if the user stops or changes the request before `rho` is sent, or if they turn down the signature on the device for a reason that has nothing to do with what it showed (see below). Anything else that ends it unsuccessfully is a failure.
 
 ## Counting failures
 
@@ -38,6 +38,7 @@ Timeouts, errors, refusals, malformed responses, a changed `R0_bytes`, failed ch
 - Keep a durable failure count per device. Identify the device by the keys in your own wallet data, never by an identifier the device reports.
 - Add one at the first failure event in an attempt, and at most once per attempt, in the same atomic write as the attempt's state. A later success doesn't undo it.
 - An attempt still open at startup counts as failed.
+- You can ask the user about a refusal at step 4 before you count it. If they say they declined on the device, for a reason unrelated to what it showed, don't count it, and end the attempt. If the attempt already had a failure, it still ends as failed. Keep the attempt recorded as open while you ask.
 - Stop at a limit. Once the count reaches it, refuse further attempts with that device until the user resets the count. The limit should be no more than 16.
 - If you know several wallets use one device, such as passphrase wallets on one seed, keep one count for them.
 - Reset the count only when the user asks, with a clear statement of what is being cleared. Say that a reset restarts your limit but doesn't undo what may already have leaked.
@@ -47,11 +48,11 @@ Timeouts, errors, refusals, malformed responses, a changed `R0_bytes`, failed ch
 Within an attempt you can retry a few times. Three retries each for steps 2 and 4 is the suggested default.
 
 - You can repeat step 2 with the same `hc`. If `R0_bytes` comes back different, the attempt fails, because a second value is a second choice of nonce.
-- After a failure past step 2, repeat steps 3 and 4 with the same `rho`, rather than starting a new attempt. A new attempt gives the device a fresh choice.
+- If step 4 gives you no valid signature, repeat steps 3 and 4 with the same `rho`, rather than starting a new attempt. A new attempt gives the device a fresh choice. Don't retry after a changed `R0_bytes`, a cancellation on the host, a restart or a decline you didn't count.
 
 ## Warnings
 
-If the count has gone up since the user last acknowledged a warning, warn the user before starting another attempt with that device. Say that an attempt failed and that repeated failures can mean a malicious device. Changing the message, reconnecting or restarting doesn't clear this.
+If the count has gone up since the user last acknowledged a warning, warn the user before starting another attempt with that device. Say that a failure was recorded and that repeated failures can mean a malicious device. Changing the message, reconnecting or restarting doesn't clear this.
 
 Don't start a new attempt silently after a failure, and don't change the fee or coins by yourself because of one, because an observer can see a changed transaction. If a device can't do anti-exfil signing, don't fall back to ordinary signing unless the user decides to, knowing they lose the protection. The loss covers every key on the device, not just this signature, because a malicious device can leak its seed through one ordinary signature.
 

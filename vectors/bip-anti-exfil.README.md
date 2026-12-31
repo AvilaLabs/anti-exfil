@@ -115,6 +115,9 @@ Without a hash override (`reject`, same procedure as above):
   tag, R0_bytes || rho)`, so `x(W)` matches `r` if `R0` is dropped. Only the failed parse of
   `R0_bytes` refuses it.
 
+- `bip340-reject-isolated-R-odd-y`: the signer kept the final nonce as it was although `y(W)` is odd, so
+  `x(W)` matches `r` and the point BIP340 Verify recomputes has the right x. Only its even-y check refuses it.
+
 With a hash override (`forced_hash`). Besides the `forced_hash` object, a case may carry
 `additional_forced_hashes`, a list of further `{tag, output, why}` objects applied together.
 Two new `expected` values appear. `accept`: the host must accept the tuple under the override
@@ -134,6 +137,13 @@ Two new `expected` values appear. `accept`: the host must accept the tuple under
   forces only `t`.)
 - `ecdsa-forced-isolated-s-low-limit-device` and `-host`: the same with the raw `s` equal to
   `(n-1)/2`, the largest accepted value. The device must not negate it and the host must accept it.
+- `ecdsa-forced-isolated-s-above-low-limit-host` (`reject`, step 4): the same signature with `s` replaced
+  by `n - s`, which is `(n-1)/2 + 1`. It satisfies the ECDSA equation, so only the low-s limit refuses it.
+- `ecdsa-forced-isolated-V-not-W` (`reject`, step 5): `t` forced to 0, so `W = R0`, with `x(W) = r + n`. The
+  signature is an ordinary valid one whose recomputed point `V` has x coordinate `r`, so `x(W) mod n = r` and
+  `x(V) mod n = r` both hold. Only comparing `V` with `W` and `-W` refuses it.
+- `bip340-forced-isolated-k0-reduced` (`device_produces`): the nonce hash forced to `n + 1`, which BIP340
+  signing reduces to `k0 = 1`. A device that fails on an output of `n` or more fails this case.
 
 Not in this file: the r = 0 and r = 1 ECDSA cases (mutants of the reference that change the `r == 0` check or the range check on `r`) need a small group order to build, because they need a nonce point
 whose x coordinate is `n` or 1 and so a known discrete log. They are covered by the tests in

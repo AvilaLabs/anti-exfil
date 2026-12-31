@@ -156,8 +156,8 @@ N("N34-rho-reused", ["P-025", "P-024"], "host.py", "host: the same rho for every
   ("        self._rho_source = rho_source or (lambda: secrets.token_bytes(32))\n",
    "        self._rho_source = rho_source or (lambda b=secrets.token_bytes(32): b)\n"))
 N("N35-rho-in-store", ["P-026"], "host.py", "host: rho written into the durable record",
-  ("        seq = self.store.begin_attempt(dev, txh)  # durable BEFORE hc is sent\n",
-   "        seq = self.store.begin_attempt(dev, txh + ':' + ','.join(r.hex() for r in rhos.values()))  # durable BEFORE hc is sent\n"))
+  ("        seq = self.store.begin_attempt(dev, txh, seen)  # durable BEFORE hc is sent\n",
+   "        seq = self.store.begin_attempt(dev, txh + ':' + ','.join(r.hex() for r in rhos.values()), seen)  # durable BEFORE hc is sent\n"))
 N("N36-erase", ["P-027"], "host.py", "host: rho and R0 not erased at the end of an attempt",
   ("    def _erase(self):\n        self._rho = {}\n        self._r0 = {}\n", "    def _erase(self):\n        pass\n"))
 N("N37-begin-before-select", ["P-033"], "host.py", "host: an attempt is recorded before the request is checked",
@@ -177,8 +177,8 @@ N("N42-counted-flag", ["P-043"], "host.py", "store: the increment does not mark 
 N("N43-nonatomic-write", ["P-043"], "host.py", "store: written in place, not by temp file and rename",
   ("        tmp = self.path + \".tmp\"\n", "        tmp = self.path\n"))
 N("N44-success-undoes-count", ["P-044"], "host.py", "store: a completed attempt takes back its counted failure",
-  ("            r[\"open\"].pop(seq, None)\n            if completed and isinstance(r.get(\"last\"), dict):\n",
-   "            o_ = r[\"open\"].pop(seq, None)\n            if completed and o_ is not None and o_[\"counted\"]:\n                r[\"failures\"] -= 1\n            if completed and isinstance(r.get(\"last\"), dict):\n"))
+  ("            r[\"open\"].pop(seq, None)\n            if completed:\n",
+   "            o_ = r[\"open\"].pop(seq, None)\n            if completed and o_ is not None and o_[\"counted\"]:\n                r[\"failures\"] -= 1\n            if completed:\n"))
 N("N45-fresh-store-lost", ["P-047"], "host.py", "store: a store with no file starts as lost records",
   ("    return {\"format\": 1, \"lost\": False, \"seq\": 0, \"devices\": {}}", "    return {\"format\": 1, \"lost\": True, \"seq\": 0, \"devices\": {}}"))
 N("N46-no-retry-after-check", ["P-052"], "host.py", "host: a response that failed a check is not retried with the same rho",
@@ -204,13 +204,13 @@ N("N53-optional-always", ["B-021"], "host.py", "host: always resolves pairs with
   ("                    pairs.append(S.resolve_pair(p, i, keyid, w.xonly, self.optional_forms))\n",
    "                    pairs.append(S.resolve_pair(p, i, keyid, w.xonly, True))\n"))
 N("N54-no-ecdsa-pairs", ["B-055"], "host.py", "host: no pair from PSBT_IN_BIP32_DERIVATION", ("                        cands.append(pub)\n", "                        pass\n"))
-N("N55-no-internal-pair", ["B-056"], "host.py", "host: no key-path pair from PSBT_IN_TAP_INTERNAL_KEY", ("                cands.append(internal)\n", "                pass\n"))
-N("N56-no-script-pair", ["B-057"], "host.py", "host: no script-path pair from TAP_BIP32_DERIVATION", ("                                cands.append(k[1:] + leaf)\n", "                                pass\n"))
-N("N57-one-leaf-per-record", ["B-005", "B-057"], "host.py", "host: a key used in two leaves forms one pair", ("                        for leaf in dict.fromkeys(leaves):\n", "                        for leaf in list(dict.fromkeys(leaves))[:1]:\n"))
+N("N55-no-internal-pair", ["B-056"], "host.py", "host: no key-path pair from PSBT_IN_TAP_INTERNAL_KEY", ("                cands.append(internal)  ", "                pass  "))
+N("N56-no-script-pair", ["B-057"], "host.py", "host: no script-path pair from TAP_BIP32_DERIVATION", ("                            cands.append(k[1:] + leaf)\n", "                            pass\n"))
+N("N57-one-leaf-per-record", ["B-005", "B-057"], "host.py", "host: a key used in two leaves forms one pair", ("                    for leaf in dict.fromkeys(leaves):\n", "                    for leaf in list(dict.fromkeys(leaves))[:1]:\n"))
 N("N58-no-skip-notice", ["B-059"], "host.py", "host: no notice for a skipped pair",
   ("                    notes.append(\"input %d: signature already present for a device key; skipped\" % i)\n", "                    pass\n"))
 N("N59-no-leaf-notice", ["B-060"], "host.py", "host: no notice for a listed leaf with no script",
-  ("                                notes.append(\"input %d: leaf %s listed with no script\" % (i, leaf.hex()))\n", "                                pass\n"))
+  ("                            notes.append(\"input %d: leaf %s listed with no script\" % (i, leaf.hex()))\n", "                            pass\n"))
 N("N60-no-script-key-notice", ["B-062"], "host.py", "host: no notice for a device key found only in a script",
   ("                        notes.append(\"input %d: device key in script without a derivation record\" % i)\n", "                        pass\n"))
 N("N61-host-uncompressed-any", ["B-032"], "host.py", "host: refuses any uncompressed derivation record, not only device keys",
@@ -320,6 +320,23 @@ N("N130-end-failed-uncounted", ["P-075"], "host.py", "host: an attempt ending as
 N("N127-der-strict-lengths", ["B-076"], "spend.py", "DER: total length byte not checked", ("    if d[0] != 0x30 or d[1] != len(d) - 2 or d[2] != 2:\n", "    if d[0] != 0x30 or d[2] != 2:\n"))
 N("N128-der-minimal", ["B-076"], "spend.py", "DER: non-minimal integers accepted", ("        if b[0] & 0x80 or (len(b) > 1 and b[0] == 0 and not b[1] & 0x80):\n", "        if b[0] & 0x80:\n"))
 N("N129-der-negative", ["B-076"], "spend.py", "DER: negative integers accepted", ("        if b[0] & 0x80 or (len(b) > 1 and b[0] == 0 and not b[1] & 0x80):\n", "        if len(b) > 1 and b[0] == 0 and not b[1] & 0x80:\n"))
+
+N("N131-reset-prompt", ["P-083"], "host.py", "reset prompt does not say that what leaked stays leaked",
+  ("                \"but anything the device has already leaked stays leaked.\" %", "                \"and past failures are forgotten.\" %"))
+N("N132-unsupported-uncounted", ["P-085"], "host.py", "a device that used the protocol says it does not implement it, outside an attempt: not counted",
+  ("        self.store.add_failure(dev)\n", ""))
+N("N133-unsupported-no-warning", ["P-085"], "host.py", "the same inside an attempt: no warning",
+  ("                    if self.host.store.has_completed(self.host.wallet.device_id):\n", "                    if False:\n"))
+N("N134-count-before-asking", ["P-087", "P-063"], "host.py", "a refusal is counted before the user is asked about it",
+  ("                    if phase == 2 and self._decline_not_counted():\n", "                    if phase == 2 and (self._event(\"DeviceError\") or self._decline_not_counted()):\n"))
+N("N135-end-before-asking", ["P-087"], "host.py", "the attempt's record is closed before the user answers",
+  ("                    if phase == 2 and self._decline_not_counted():\n",
+   "                    if phase == 2 and (self.host.store.end_attempt(self.host.wallet.device_id, self.seq) or self._decline_not_counted()):\n"))
+N("N136-approve-per-pair", ["P-088"], "signer.py", "the user is prompted once for each signature",
+  ("        if self._approve(self._describe(p, pairs, fee, fee_ok, unverified)) is not True:\n",
+   "        if [self._approve(self._describe(p, pairs, fee, fee_ok, unverified)) for _ in pairs] != [True] * len(pairs):\n"))
+N("N137-repeated-commitment", ["B-121"], "host.py", "two pairs may share a nonce commitment", ("        if len(set(xs)) != len(xs):\n", "        if False:\n"))
+N("N138-repeated-commitment-parity", ["B-121"], "host.py", "only equal bytes count as a shared nonce commitment", ("        xs = [self._r0[k][1:33] for k in self.keys]\n", "        xs = [self._r0[k] for k in self.keys]\n"))
 
 NEW_IDS = [m["id"] for m in NEW]
 

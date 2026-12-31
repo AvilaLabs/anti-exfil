@@ -120,16 +120,15 @@ m("PA02-no-pairs", "host.py", "        if not pairs:\n            raise HostRefu
   [HR + "ChoosingPairs.test_ambiguous_or_unsupported"], "no pairs remain")
 m("PA03-skip-signed", "host.py", "                if sigkey in m:\n", "                if False:\n",
   [HR + "ChoosingPairs.test_skip_already_signed_and_tell_user"], "skip already-signed pair")
-m("PA04-keypath-precedence", "host.py", "            else:\n                for k, v in m.items():\n                    if k[:1] == b\"\\x16\"",
-  "            if True:\n                for k, v in m.items():\n                    if k[:1] == b\"\\x16\"",
+m("PA04-keypath-precedence", "host.py", "                        elif not key_path:\n", "                        else:\n",
   [HR + "ChoosingPairs.test_key_path_when_device_holds_internal_key"], "key path excludes script path")
-m("PA05-cb1-duplicate-pairs", "host.py", "                cands.append(internal)\n",
-  "                cands.extend(internal for k in w.keys if k[1:] == internal)\n",
+m("PA05-cb1-duplicate-pairs", "host.py", "                cands.append(internal)          # and",
+  "                cands.extend(internal for k in w.keys if k[1:] == internal)          # and",
   [CU + "CodeBugs.test_cb1_both_parity_forms_of_a_taproot_internal_key", HR + "ChoosingPairs.test_two_forms_of_one_xonly_key_make_one_pair"],
   "two parity forms make two pairs (CB-1)")
 m("PA06b-hybrid", "host.py", "if len(pub) == 65 and pub[0] in (4, 6, 7):", "if len(pub) == 65 and pub[0] == 4:",
   [HR + "ChoosingPairs.test_every_encoding_of_a_device_key_in_a_derivation_record"], "hybrid encoding of a device key fails")
-m("PA06c-no-leaf-note", "host.py", "                        if not leaves:\n", "                        if False:\n",
+m("PA06c-no-leaf-note", "host.py", "                    if not leaves and k[1:] != internal:\n", "                    if False:\n",
   [HR + "ChoosingPairs.test_record_with_no_leaf_forms_no_pair_and_is_reported"], "record with no leaf is reported")
 m("PA06-uncompressed", "host.py", "                        if pub[1:33] in w.xonly:\n", "                        if False:\n",
   [HR + "ChoosingPairs.test_uncompressed_key_in_derivation_record"],
@@ -137,11 +136,11 @@ m("PA06-uncompressed", "host.py", "                        if pub[1:33] in w.xon
 m("PA07-notify", "host.py", "        self.ui.notify_request(", "        (lambda info: None)(",
   [HR + "ChoosingPairs.test_notify_before_first_request", CU + "Unimplemented.test_um2_user_told_before_request"], "user told before request (UM-2)")
 # ---------------------------------------------------------------- lifecycle
-m("L01-record-before-hc", "host.py", "        seq = self.store.begin_attempt(dev, txh)  # durable BEFORE hc is sent\n",
+m("L01-record-before-hc", "host.py", "        seq = self.store.begin_attempt(dev, txh, seen)  # durable BEFORE hc is sent\n",
   "        seq = '0'\n",
   [LC + "Bullets.test_attempt_recorded_open_before_hc_is_sent", LC + "Bullets.test_open_attempt_at_startup_counts_as_failed"],
   "attempt recorded durably before hc")
-m("L03-count-once", "host.py", "        o = self.view(dev)[\"open\"].get(seq)\n        if o is None or o[\"counted\"]:\n            return False            # no open record: recovery has already charged this attempt\n", "",
+m("L03-count-once", "host.py", "            if o is None or o[\"counted\"]:\n                return False            # no open record: recovery has already charged this attempt\n", "",
   [LC + "Bullets.test_one_durable_increment_at_first_failure", LC + "Bullets.test_kill_between_every_durable_step"],
   "at most one increment per attempt")
 m("L04-recover", "host.py", "                if not v[\"counted\"]:\n                    r[\"failures\"] += 1\n", "                pass\n",
@@ -188,7 +187,7 @@ m("L24-user-choice", "host.py", "            if not (user_chose_change or self.u
   [LC + "AfterFailure.test_new_attempt_after_failure_carries_the_same_transaction"], "the user's choice is required")
 m("L25-recovered-failed-mark", "host.py", "                r[\"last\"] = {\"tx\": v.get(\"tx\", \"\"), \"failed\": True}\n", "                pass\n",
   [LC + "AfterFailure.test_transaction_rule_applies_to_an_attempt_recovered_as_failed"], "recovered failure marks the transaction")
-m("L26-completed-clears", "host.py", "            if completed and isinstance(r.get(\"last\"), dict):\n                r[\"last\"][\"failed\"] = False\n", "            pass\n",
+m("L26-completed-clears", "host.py", "                if isinstance(r.get(\"last\"), dict):\n                    r[\"last\"][\"failed\"] = False\n", "",
   [LC + "AfterFailure.test_no_constraint_without_a_failure_or_after_success"], "a completed attempt ends the rule")
 m("L27-decline-after-counted", "host.py", "                    if phase == 2 and self._decline_not_counted():\n",
   "                    if phase == 2 and not self.counted and self._decline_not_counted():\n",

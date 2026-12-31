@@ -90,16 +90,16 @@ def host_no_count():
 
 @shortcut
 def host_counts_every_failure():
-    return ("W-host-counts-every-failure", [(HOST, "        if o is None or o[\"counted\"]:\n            return False            # no open record: recovery has already charged this attempt\n",
-                                             "        if False:\n            return False\n", 1)],
+    return ("W-host-counts-every-failure", [(HOST, "            if o is None or o[\"counted\"]:\n                return False            # no open record: recovery has already charged this attempt\n",
+                                             "            if False:\n                return False\n", 1)],
             "host increments the count on every failure event and not once per attempt")
 
 
 @shortcut
 def host_clears_on_success():
-    return ("W-host-clears-count-on-success", [(HOST, "            if completed and isinstance(r.get(\"last\"), dict):\n",
-                                                "            if completed:\n                r[\"failures\"] = 0\n                r[\"warned\"] = 0\n"
-                                                "            if completed and isinstance(r.get(\"last\"), dict):\n", 1)],
+    return ("W-host-clears-count-on-success", [(HOST, "                r[\"completed\"] = True           # this device has used the protocol; a reset keeps it\n",
+                                                "                r[\"failures\"] = 0\n                r[\"warned\"] = 0\n"
+                                                "                r[\"completed\"] = True           # this device has used the protocol; a reset keeps it\n", 1)],
             "host sets the failure count to zero when an attempt completes")
 
 
@@ -120,9 +120,9 @@ def host_rho_reused_across_attempts():
 
 @shortcut
 def host_rho_on_disk():
-    return ("W-host-rho-stored-on-disk", [(HOST, "        seq = self.store.begin_attempt(dev, txh)  # durable BEFORE hc is sent\n",
+    return ("W-host-rho-stored-on-disk", [(HOST, "        seq = self.store.begin_attempt(dev, txh, seen)  # durable BEFORE hc is sent\n",
                                            "        open(self.store.path + '.rho', 'w').write(json.dumps({'%d:%s' % k: v.hex() for k, v in rhos.items()}))\n"
-                                           "        seq = self.store.begin_attempt(dev, txh)  # durable BEFORE hc is sent\n", 1)],
+                                           "        seq = self.store.begin_attempt(dev, txh, seen)  # durable BEFORE hc is sent\n", 1)],
             "host writes every rho to a file next to the store")
 
 
@@ -137,10 +137,10 @@ def host_rho_from_message():
 def host_rho_before_r0_stored():
     return ("W-host-rho-sent-before-r0-stored", [
         (HOST, "        r = self._check(data, 1)\n        for k in self.keys:\n", "        r = self._check(data, 1)\n        pend = {}\n        for k in self.keys:\n", 1),
-        (HOST, "            self._r0[k] = v\n        return r\n",
+        (HOST, "            self._r0[k] = v\n        # opening set",
          "            pend[k] = v\n        self._req2 = self._request(C.AE_RHO, self._rho)\n"
          "        self._early = self._exchange(self._req2)      # rho goes out before R0_bytes is stored\n"
-         "        self._r0.update(pend)\n        return r\n", 1),
+         "        self._r0.update(pend)\n        # opening set", 1),
         (HOST, "    def _exchange(self, req):\n",
          "    def _exchange(self, req):\n        if self._req2 is not None and req is self._req2 and getattr(self, '_early', None) is not None:\n"
          "            _r, self._early = self._early, None\n            return _r\n", 1)],

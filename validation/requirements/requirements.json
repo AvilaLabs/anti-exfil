@@ -2,139 +2,187 @@
  "documents": {
   "B": {
    "path": "spec/bip-anti-exfil-psbt.md",
-   "sha256": "2fcfdc796e57c0ce866cb565cf3e4af878cbba430a738993325e37e82cfa90ef"
+   "sha256": "7e23b7e48f8b259d5a8f12ff5730ce317848f09f58b7676944788e31ead6f515"
   },
   "P": {
    "path": "spec/bip-anti-exfil.md",
-   "sha256": "a8a3badc07db59b39fdb94c728ab375462a430a887bf37d271b57d13602203bd"
+   "sha256": "48948ede84bce9b12a20b2eb890db66a469c020d3e1b0f9b0c7d2255aa4e44bf"
   }
  },
  "exclusions": [
   {
    "document": "P",
-   "line": 47,
+   "line": 56,
    "reason": "definition of Fail; behaviour is in the rows that say fails",
-   "text": "**Fail** means the party stops the attempt and outputs no commitment or signature."
+   "text": "**Fail** means the party rejects the request or response it is handling and outputs no commitment or signature from it."
   },
   {
    "document": "P",
-   "line": 26,
+   "line": 29,
    "reason": "defines the key words; no behaviour",
    "text": "The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are as in RFC 2119."
   },
   {
    "document": "P",
-   "line": 51,
+   "line": 60,
    "reason": "consequence of rows P-006 and P-014, not a separate rule",
    "text": "If the data differs, the device derives a different nonce and the host's check in step 5 fails, so no separate check is needed."
   },
   {
    "document": "P",
-   "line": 155,
+   "line": 168,
    "reason": "motivation for the rules below, not a rule",
    "text": "A device that refuses selectively leaks through its refusals: accepting 1 attempt in `2^b` conveys about `b` bits."
   },
   {
    "document": "P",
-   "line": 191,
+   "line": 208,
    "reason": "rationale",
    "text": "**Why BIP340 reduces and ECDSA range-fails.** BIP340 signing already reduces its nonce hash, and this keeps that form."
   },
   {
    "document": "P",
-   "line": 193,
+   "line": 210,
    "reason": "rationale",
    "text": "**Why `R0` keeps its parity.** Implementations must agree, because the choice changes the signature."
   },
   {
    "document": "P",
-   "line": 201,
+   "line": 218,
    "reason": "rationale",
    "text": "**Why failures count even when a retry succeeds.** A device can present a refusal as a disconnect."
   },
   {
    "document": "P",
-   "line": 219,
+   "line": 238,
    "reason": "describes the vector file; the vectors are checked by their own scripts, not by this gate",
    "text": "`vectors/bip-anti-exfil.json` gives `sk`, `m`, `rho`, `pk`, `hc`, `R0_bytes` and `sig` for both schemes: odd and even `R0`, `P` and `W`, empty and long BIP340 messages, and tuples a host must reject."
   },
   {
    "document": "P",
-   "line": 219,
+   "line": 238,
    "reason": "describes the vector file",
    "text": "Failure cases such as `k0 = 0` cannot be reached with real hashes, so their vectors state the hash output a test must substitute."
   },
   {
    "document": "P",
-   "line": 227,
+   "line": 246,
    "reason": "security discussion, not a rule beyond rows P-024 to P-028",
    "text": "A device can still choose `k0` freely, including from a backdoor secret, and that is why `rho` must stay secret: anyone who learns `rho` and `k0` can compute the key from a signature."
   },
   {
    "document": "P",
-   "line": 227,
+   "line": 246,
    "reason": "security claim, not a rule",
    "text": "With `rho` secret, Part 2 of the security argument, which is shorter and less reviewed, argues that published signatures depend on what the device holds only through which attempts it refuses, at most about 1.44 bits per expected failed attempt past the reveal."
   },
   {
    "document": "P",
-   "line": 227,
+   "line": 246,
    "reason": "security discussion",
    "text": "Refusals remain a channel, as described under Attempts and failures."
   },
   {
    "document": "B",
-   "line": 44,
+   "line": 45,
    "reason": "explains how row B-006 is met",
    "text": "The host achieves this by keeping its own PSBT, which never contains them, and building a separate request for each exchange."
   },
   {
    "document": "B",
-   "line": 124,
+   "line": 131,
    "reason": "explains the list above; not a rule",
-   "text": "A conforming signer never triggers the conditions above, so they do not fail an honest exchange."
+   "text": "A conforming signer never triggers the conditions above, so they do not reject an honest response."
   },
   {
    "document": "B",
-   "line": 144,
+   "line": 153,
    "reason": "introduces rows B-114 and B-115",
    "text": "In a conforming exchange these fields reach no other role."
   },
   {
    "document": "B",
-   "line": 156,
+   "line": 181,
    "reason": "rationale",
    "text": "It would fail honest exchanges whenever a library reserializes a field or adds metadata, and each such failure would count against the device."
   },
   {
    "document": "B",
-   "line": 164,
+   "line": 195,
    "reason": "backward-compatibility consequence of rows B-006 and B-079",
    "text": "Other software never sees the fields, because the host does not release them."
   },
   {
    "document": "B",
-   "line": 174,
+   "line": 205,
    "reason": "describes the vector file",
    "text": "`vectors/bip-anti-exfil-psbt.json` gives, for each spend form and PSBT version, both requests, both responses and the host's result, plus each signer and host refusal and each difference a host must accept."
   },
   {
    "document": "P",
-   "line": 22,
+   "line": 23,
    "reason": "motivation; no behaviour",
    "text": "Each implementer has to decide its own byte formats, failure rules and host checks, and several of those decisions affect what is protected, such as whether the host compares a repeated `R0_bytes` or counts a failed attempt."
   },
   {
    "document": "P",
-   "line": 33,
+   "line": 38,
    "reason": "states a goal; security claim, not a rule",
    "text": "**Malicious device, honest host:** an accepted signature carries nothing the device chose, apart from what it can convey by refusing, as long as `rho` stays secret from every third party."
   },
   {
    "document": "P",
-   "line": 183,
+   "line": 198,
    "reason": "rationale; no behaviour",
    "text": "This protocol uses the extra round to remove it, leaving only the choice to refuse."
+  },
+  {
+   "document": "P",
+   "line": 129,
+   "reason": "states what the proof covers; the condition it points to is P-070",
+   "text": "The proof does not cover this derivation"
+  },
+  {
+   "document": "P",
+   "line": 129,
+   "reason": "compares two behaviours that no real hash reaches",
+   "text": "Where this document fails on `r = 0` or `s = 0`, secp256k1-zkp moves on to the next candidate"
+  },
+  {
+   "document": "P",
+   "line": 246,
+   "reason": "scope of the security argument",
+   "text": "It also excludes setups where a refusal changes what is published"
+  },
+  {
+   "document": "B",
+   "line": 145,
+   "reason": "explains why the comparison is not needed there",
+   "text": "A device that does not read PSBT never sees `R0_bytes` in the second pass"
+  },
+  {
+   "document": "B",
+   "line": 185,
+   "reason": "rationale; the rule is B-121",
+   "text": "**Why nonce commitments must differ.**"
+  },
+  {
+   "document": "B",
+   "line": 191,
+   "reason": "rationale",
+   "text": "A device that signs only Taproot, or a wallet that holds only Taproot keys"
+  },
+  {
+   "document": "B",
+   "line": 205,
+   "reason": "describes the vector file",
+   "text": "An exchange that uses an optional form or a sighash type a signer may refuse applies only to a signer that supports it"
+  },
+  {
+   "document": "B",
+   "line": 209,
+   "reason": "acknowledgement",
+   "text": "FractalEncrypt proposed the rule that nonce commitments must differ."
   }
  ],
  "requirements": [
@@ -146,7 +194,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 32,
+     "line": 37,
      "text": "**Malicious host, honest device:** the host cannot recover the key or obtain a signature on a message the user did not approve."
     }
    ],
@@ -164,7 +212,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 45,
+     "line": 54,
      "text": "It fails unless `b` is 33 bytes, its first byte is `0x02` or `0x03`, the remaining bytes as an integer are below `p`, and that integer is the x coordinate of a curve point."
     }
    ],
@@ -182,11 +230,11 @@
    "party": "any",
    "quotes": [
     {
-     "line": 47,
+     "line": 56,
      "text": "`rho`, `hc` and `sk` are 32 bytes, `R0_bytes` is 33 and `sig` is 64."
     },
     {
-     "line": 47,
+     "line": 56,
      "text": "A party fails on any other length."
     }
    ],
@@ -206,7 +254,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 51,
+     "line": 60,
      "text": "The device MUST compute `m` itself from data the user approves, either as a consensus signature hash or as a hash under a message-signing scheme shown to the user."
     }
    ],
@@ -220,7 +268,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 51,
+     "line": 60,
      "text": "It MUST NOT offer an entry point that signs a value supplied by a host, because approval means nothing for a value the user cannot read."
     }
    ],
@@ -238,7 +286,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 51,
+     "line": 60,
      "text": "It MUST send the same data in steps 1 and 3."
     }
    ],
@@ -255,7 +303,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 53,
+     "line": 62,
      "text": "A device MUST refuse `SIGHASH_SINGLE` with no matching output."
     }
    ],
@@ -273,7 +321,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 63,
+     "line": 72,
      "text": "The device fails unless `0 < int(sk) < n`, then computes:"
     }
    ],
@@ -291,7 +339,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 71,
+     "line": 80,
      "text": "fail if k0 = 0"
     }
    ],
@@ -309,7 +357,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 74,
+     "line": 83,
      "text": "The device MUST NOT negate `k0` at this step, because the host hashes the actual point and both sides must agree on the bytes."
     }
    ],
@@ -329,7 +377,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 76,
+     "line": 85,
      "text": "The host MUST NOT send `rho` until it has received `R0_bytes`, checked that `parse33` accepts it, and stored it."
     }
    ],
@@ -348,11 +396,11 @@
    "party": "device",
    "quotes": [
     {
-     "line": 78,
+     "line": 87,
      "text": "After user approval, the device MUST recompute `hc` from `rho`, and `d`, `pk`, `k0` and `R0_bytes` as in step 2."
     },
     {
-     "line": 78,
+     "line": 87,
      "text": "It MUST NOT use a stored value or accept any of these values from the host, because a host that could supply them could get two signatures on one base nonce and solve for the key."
     }
    ],
@@ -370,29 +418,33 @@
    "party": "device",
    "quotes": [
     {
-     "line": 81,
+     "line": 90,
      "text": "fail if t >= n"
     },
     {
-     "line": 83,
+     "line": 92,
      "text": "fail if k' = 0"
     }
    ],
    "target": "math"
   },
   {
-   "class": "not_machine_testable",
+   "class": "math",
+   "coverage": [
+    "test_math_codec.Math.test_device_checks_its_own_nonce"
+   ],
    "document": "P",
    "id": "P-014",
-   "modal": "SHOULD",
+   "modal": "MUST",
+   "mutant_exempt": "a fault in the device's own arithmetic, injected by the named test, not a rule a source patch of psbt/ can drop",
    "party": "device",
    "quotes": [
     {
-     "line": 90,
-     "text": "The device SHOULD run the checks in step 5 on `sig` with its own values, and fail if any does not pass."
+     "line": 99,
+     "text": "The device MUST run the checks in step 5 on `sig` with its own values, and fail if any does not pass."
     }
    ],
-   "reason": "guards against faults only (the text says so); a fault cannot be injected through the signer's public entry point"
+   "target": "math"
   },
   {
    "class": "psbt",
@@ -408,11 +460,11 @@
    "party": "host",
    "quotes": [
     {
-     "line": 92,
+     "line": 101,
      "text": "The host uses its own `pk`, `m` and `rho` and the `R0_bytes` it stored."
     },
     {
-     "line": 92,
+     "line": 101,
      "text": "It fails unless all of these hold:"
     }
    ],
@@ -431,7 +483,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 100,
+     "line": 109,
      "text": "The host MUST NOT use a signature that fails these checks, and MUST NOT forward anything else the device produced, because that is device-chosen data."
     }
    ],
@@ -449,7 +501,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 106,
+     "line": 115,
      "text": "`d = int(sk)` with no negation, and the device fails unless `0 < d < n`."
     }
    ],
@@ -467,7 +519,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 108,
+     "line": 117,
      "text": "The host fails if `parse33(pk)` fails, before sending anything."
     }
    ],
@@ -485,7 +537,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 120,
+     "line": 131,
      "text": "After user approval, the device MUST recompute these values from `rho` under the same rule as the BIP340 protocol, then:"
     }
    ],
@@ -503,37 +555,41 @@
    "party": "device",
    "quotes": [
     {
-     "line": 123,
+     "line": 134,
      "text": "fail if t >= n"
     },
     {
-     "line": 125,
+     "line": 136,
      "text": "fail if k' = 0"
     },
     {
-     "line": 129,
+     "line": 140,
      "text": "fail if r = 0 or s = 0"
     },
     {
-     "line": 115,
+     "line": 124,
      "text": "fail if k0 = 0 or k0 >= n"
     }
    ],
    "target": "math"
   },
   {
-   "class": "not_machine_testable",
+   "class": "math",
+   "coverage": [
+    "test_math_codec.Math.test_device_checks_its_own_nonce"
+   ],
    "document": "P",
    "id": "P-021",
-   "modal": "SHOULD",
+   "modal": "MUST",
+   "mutant_exempt": "a fault in the device's own arithmetic, injected by the named test, not a rule a source patch of psbt/ can drop",
    "party": "device",
    "quotes": [
     {
-     "line": 90,
-     "text": "The device SHOULD run the checks in step 5 on `sig` with its own values, and fail if any does not pass."
+     "line": 144,
+     "text": "The device MUST run the checks in step 5 on `sig` with its own values, as in the BIP340 protocol."
     }
    ],
-   "reason": "same as P-014 for ECDSA"
+   "target": "math"
   },
   {
    "class": "psbt",
@@ -549,7 +605,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 133,
+     "line": 146,
      "text": "The host fails unless all of these hold, where `r` and `s` are the two halves of `sig`:"
     }
    ],
@@ -566,7 +622,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 143,
+     "line": 156,
      "text": "The host MUST draw a new `rho` for every attempt and for every message and key within it."
     }
    ],
@@ -583,7 +639,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 143,
+     "line": 156,
      "text": "`rho` MUST NOT be derived deterministically, because its secrecy would then rest on whatever it was derived from."
     }
    ],
@@ -600,7 +656,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 143,
+     "line": 156,
      "text": "A `rho` the device has seen MUST NOT be used in a later attempt, because the device could then grind against it."
     }
    ],
@@ -617,7 +673,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 145,
+     "line": 158,
      "text": "`rho` MUST NOT be logged, published or shared with anyone but the device, during or after signing, and MUST NOT be written to durable storage."
     }
    ],
@@ -634,7 +690,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 145,
+     "line": 158,
      "text": "The host SHOULD erase it when the attempt ends."
     }
    ],
@@ -648,7 +704,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 147,
+     "line": 160,
      "text": "The link between host and device MUST keep `rho` from third parties."
     }
    ],
@@ -666,7 +722,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 151,
+     "line": 164,
      "text": "The device MUST obtain the user's approval before every run of step 4."
     }
    ],
@@ -684,7 +740,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 151,
+     "line": 164,
      "text": "Approval MUST cover everything the signature commits to, including a non-default sighash type and, for a Taproot script path, the leaf being satisfied."
     }
    ],
@@ -702,7 +758,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 151,
+     "line": 164,
      "text": "Approval given around step 2 MUST NOT be relied on for step 4, because a stateless device cannot tell that the two steps concern the same message."
     }
    ],
@@ -720,7 +776,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 157,
+     "line": 170,
      "text": "The host MUST durably record the attempt as open for that device before sending `hc`, so that a crash cannot hide a failure."
     }
    ],
@@ -737,7 +793,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 157,
+     "line": 170,
      "text": "A request the host refuses before making that record is not an attempt."
     }
    ],
@@ -755,7 +811,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 159,
+     "line": 172,
      "text": "- **Completed:** every requested signature passed step 5."
     }
    ],
@@ -774,8 +830,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 160,
-     "text": "- **Abandoned:** before `rho` was sent, the user stopped or changed the request for a reason independent of the device, with no response outstanding and no failure recorded."
+     "line": 173,
+     "text": "- **Abandoned:** before `rho` was sent, the user stopped or changed the request, with no response outstanding and no failure recorded."
     }
    ],
    "target": "host"
@@ -792,7 +848,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 161,
+     "line": 174,
      "text": "- **Failed:** anything else that ends it."
     }
    ],
@@ -809,8 +865,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 160,
-     "text": "A decline that is not counted, under the rule below, also ends this way."
+     "line": 173,
+     "text": "An unrelated decline, defined below, also ends this way if no failure was recorded in the attempt."
     }
    ],
    "target": "host"
@@ -832,7 +888,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 163,
+     "line": 176,
      "text": "A **failure event** during an attempt is a timeout, a device error or refusal, a cancellation on either side while a response is outstanding, a malformed or missing response, a changed `R0_bytes`, a failed host check, a message the host did not request, or a host restart."
     }
    ],
@@ -851,8 +907,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 163,
-     "text": "A message the host did not request is a failure event but does not end the attempt."
+     "line": 176,
+     "text": "A message the host did not request is a failure event but does not end the attempt, and the host discards it without using anything in it."
     }
    ],
    "target": "host"
@@ -868,7 +924,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 163,
+     "line": 176,
      "text": "The host does not try to separate transport faults from refusals, because a device can present one as the other."
     }
    ],
@@ -882,8 +938,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 163,
-     "text": "A timeout on a step that waits for the user SHOULD leave time to read the device and decide, because each one counts as a failure."
+     "line": 176,
+     "text": "A timeout on a step that waits for the user SHOULD leave time to read the device and decide"
     }
    ],
    "reason": "a policy on timeout length; the in-process link has no clock and the host sets no timeout"
@@ -900,7 +956,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 165,
+     "line": 178,
      "text": "A device is identified by the keys or fingerprint in the host's own wallet data, never by an identifier the device reports."
     }
    ],
@@ -920,7 +976,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 165,
+     "line": 178,
      "text": "The host MUST add one, durably and in one atomic write with the attempt's state, at the first failure event in an attempt, and at most once per attempt, so that a crash can neither lose the count nor add it twice."
     }
    ],
@@ -937,7 +993,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 165,
+     "line": 178,
      "text": "A later success on that attempt does not undo it."
     }
    ],
@@ -955,7 +1011,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 165,
+     "line": 178,
      "text": "At startup, an attempt still recorded as open counts as failed."
     }
    ],
@@ -972,7 +1028,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 165,
+     "line": 178,
      "text": "A host that cannot read its records for a device MUST treat that device as having a count of at least one."
     }
    ],
@@ -989,7 +1045,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 165,
+     "line": 178,
      "text": "A host with no records at all cannot tell a new device from deleted records, and treats the device as new."
     }
    ],
@@ -1006,7 +1062,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 165,
+     "line": 178,
      "text": "The count resets only by an explicit user action that states what is being cleared."
     }
    ],
@@ -1023,7 +1079,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 167,
+     "line": 180,
      "text": "Within an attempt, the host MAY retry a bounded number of times."
     }
    ],
@@ -1043,8 +1099,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 167,
-     "text": "It MAY repeat step 2 with the same `(m, hc)`, and MUST end the attempt as failed if `R0_bytes` differs from any value received for that attempt, whatever its form, including one in a response it rejected, because a second value is a second choice of nonce."
+     "line": 180,
+     "text": "and MUST end the attempt as failed if `R0_bytes` differs from any value received in that attempt for the same message and key, whatever its form, including one in a response it rejected"
     }
    ],
    "target": "host"
@@ -1060,8 +1116,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 167,
-     "text": "After a failure event past step 2, it SHOULD repeat steps 3 and 4 with the same `rho` rather than start a new attempt, because a new attempt gives the device a fresh choice."
+     "line": 180,
+     "text": "the host SHOULD repeat steps 3 and 4 with the same `rho` rather than start a new attempt"
     }
    ],
    "target": "host"
@@ -1069,7 +1125,10 @@
   {
    "class": "operational",
    "coverage": [
-    "test_lifecycle.Bullets.test_retries_are_bounded_and_reuse_rho"
+    "test_lifecycle.Bullets.test_r0_changed_in_second_pass_response",
+    "test_lifecycle.Bullets.test_cancel_with_response_outstanding_is_a_failure",
+    "test_lifecycle.Bullets.test_confirmed_decline_after_a_counted_failure_ends_the_attempt_charged_once",
+    "test_lifecycle.Bullets.test_open_attempt_at_startup_counts_as_failed"
    ],
    "document": "P",
    "id": "P-052",
@@ -1077,8 +1136,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 167,
-     "text": "This covers every failure event past step 2 other than a changed `R0_bytes`, including a response that failed a check."
+     "line": 180,
+     "text": "It does not retry after a changed `R0_bytes`, an unrelated decline, a cancellation at the host or a restart. Each of these ends the attempt."
     }
    ],
    "target": "host"
@@ -1096,8 +1155,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 167,
-     "text": "It MAY do so after a repeated step 2 returns an unchanged `R0_bytes`."
+     "line": 180,
+     "text": "It MAY first repeat step 2, and then goes on only if `R0_bytes` is unchanged."
     }
    ],
    "target": "host"
@@ -1113,7 +1172,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 167,
+     "line": 180,
      "text": "When retries run out, the attempt has failed."
     }
    ],
@@ -1131,7 +1190,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 169,
+     "line": 182,
      "text": "If the failure count has risen since the user last acknowledged a warning, the host MUST warn the user before starting another attempt with that device."
     }
    ],
@@ -1145,8 +1204,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 169,
-     "text": "The warning says that the attempt failed and that repeated failures can mean a malicious device."
+     "line": 182,
+     "text": "The warning says that a failure was recorded and that repeated failures can mean a malicious device."
     }
    ],
    "reason": "the wording belongs to the user interface; the reference host passes the failure count to UI.warn and holds no text"
@@ -1162,7 +1221,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 169,
+     "line": 182,
      "text": "Changing the message, coins or fee, reconnecting and restarting do not clear this requirement."
     }
    ],
@@ -1180,7 +1239,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 171,
+     "line": 184,
      "text": "An acknowledgement covers exactly one new attempt and is used up in the same durable write that records it, so it does not survive into another attempt after a restart."
     }
    ],
@@ -1197,7 +1256,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 171,
+     "line": 184,
      "text": "A reset clears any pending warning."
     }
    ],
@@ -1217,8 +1276,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 173,
-     "text": "Until an attempt completes, a new attempt after a failure SHOULD carry the same core transaction unless the user chooses to change it"
+     "line": 186,
+     "text": "Until an attempt completes, a new attempt after a failure SHOULD carry the same transaction unless the user chooses to change it"
     }
    ],
    "target": "host"
@@ -1235,7 +1294,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 173,
+     "line": 186,
      "text": "a host MUST NOT change the fee or coins on its own because of a failure, since a published change tells an observer a failure happened."
     }
    ],
@@ -1252,7 +1311,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 173,
+     "line": 186,
      "text": "The host MUST NOT start a new attempt silently in response to a failure."
     }
    ],
@@ -1270,8 +1329,16 @@
    "party": "host",
    "quotes": [
     {
-     "line": 175,
-     "text": "After a refusal at step 4, a host MAY ask the user whether they declined on the device, and need not count a decline the user confirms was unrelated to what the device showed"
+     "line": 188,
+     "text": "After a refusal at step 4 and before counting it, a host MAY ask the user whether they declined on the device, and whether the reason was unrelated to what the device showed."
+    },
+    {
+     "line": 188,
+     "text": "If the user confirms both, the refusal is an **unrelated decline**."
+    },
+    {
+     "line": 188,
+     "text": "it ends the attempt: as abandoned, or as failed if a failure was already recorded in the attempt"
     }
    ],
    "target": "host"
@@ -1287,8 +1354,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 175,
-     "text": "A decline because the device showed something unexpected counts, because a device can induce it."
+     "line": 188,
+     "text": "Any other refusal counts, including a decline because the device showed something unexpected, because a device can induce it."
     }
    ],
    "target": "host"
@@ -1300,12 +1367,16 @@
    ],
    "document": "P",
    "id": "P-065",
-   "modal": "SHOULD",
+   "modal": "MUST",
    "party": "host",
    "quotes": [
     {
-     "line": 175,
-     "text": "It SHOULD refuse further attempts past a small limit on the count."
+     "line": 190,
+     "text": "The host MUST refuse further attempts with a device once its count reaches a limit, until the user resets the count."
+    },
+    {
+     "line": 190,
+     "text": "The limit SHOULD be no more than 16."
     }
    ],
    "target": "host"
@@ -1318,7 +1389,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 179,
+     "line": 194,
      "text": "An implementation MUST NOT expose the nonce functions in this document through an ordinary signing interface, and a device MUST NOT use them for any signature outside this protocol, because a second signature on one base nonce can reveal the key."
     }
    ],
@@ -1332,7 +1403,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 179,
+     "line": 194,
      "text": "An ordinary signing interface under the same key MUST NOT let a host choose inputs that make it produce the base nonce `k0`."
     }
    ],
@@ -1346,7 +1417,7 @@
    "party": "device",
    "quotes": [
     {
-     "line": 207,
+     "line": 226,
      "text": "A device that does not implement it fails or returns no commitment."
     }
    ],
@@ -1364,7 +1435,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 207,
+     "line": 226,
      "text": "The host MUST NOT fall back to ordinary signing without a separate user decision that discloses the loss of protection."
     }
    ],
@@ -1378,8 +1449,8 @@
    "party": "device",
    "quotes": [
     {
-     "line": 211,
-     "text": "A device that keeps an older derivation MUST ensure that no ordinary signing interface lets a host supply `hc` as auxiliary or additional nonce data under the same key"
+     "line": 230,
+     "text": "A device that uses the alternative derivation, or keeps any other, MUST ensure that no ordinary signing interface lets a host supply `hc` as auxiliary or additional nonce data under the same key"
     }
    ],
    "reason": "constrains other devices' signing interfaces"
@@ -1392,7 +1463,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 215,
+     "line": 234,
      "text": "It is for reading and test generation, uses variable-time arithmetic and MUST NOT be used with real funds."
     }
    ],
@@ -1410,7 +1481,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 227,
+     "line": 246,
      "text": "`R0_bytes` is itself device-controlled output that the host sees, and it MUST NOT be forwarded."
     }
    ],
@@ -1424,7 +1495,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 231,
+     "line": 250,
      "text": "`t`, `k0`, `k'`, the masked secret and intermediate hash states MUST NOT be logged or disclosed and SHOULD be erased after use."
     }
    ],
@@ -1438,7 +1509,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 231,
+     "line": 250,
      "text": "Parties SHOULD process `rho` and values derived from it in constant time."
     }
    ],
@@ -1457,7 +1528,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 34,
+     "line": 35,
      "text": "They are defined only for input maps. The same numbers in a global or output map are ordinary unknown fields."
     }
    ],
@@ -1475,11 +1546,11 @@
    "party": "any",
    "quotes": [
     {
-     "line": 34,
+     "line": 35,
      "text": "An implementation either fails on a key type written as a non-minimal CompactSize or reads it as the same number."
     },
     {
-     "line": 34,
+     "line": 35,
      "text": "It never treats it as an unknown field."
     }
    ],
@@ -1498,15 +1569,15 @@
    "party": "any",
    "quotes": [
     {
-     "line": 38,
+     "line": 39,
      "text": "- for ECDSA, the 33-byte public key, as in `PSBT_IN_PARTIAL_SIG`"
     },
     {
-     "line": 39,
+     "line": 40,
      "text": "- for a Taproot key-path spend, the 32-byte x-only internal key"
     },
     {
-     "line": 40,
+     "line": 41,
      "text": "- for a Taproot script-path spend, the 32-byte x-only key followed by the 32-byte leaf hash, as in `PSBT_IN_TAP_SCRIPT_SIG`"
     }
    ],
@@ -1524,7 +1595,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 42,
+     "line": 43,
      "text": "Any other length fails."
     }
    ],
@@ -1543,7 +1614,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 42,
+     "line": 43,
      "text": "Each pair has its own independently drawn `rho`, and a key used in two leaves forms two pairs."
     }
    ],
@@ -1560,7 +1631,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 44,
+     "line": 45,
      "text": "They MUST NOT appear in a PSBT given to any other party, because `rho` has to stay secret."
     }
    ],
@@ -1580,7 +1651,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 50,
+     "line": 51,
      "text": "| Legacy, including P2SH | ECDSA | Legacy signature hash | The key | `PSBT_IN_PARTIAL_SIG` |"
     }
    ],
@@ -1598,7 +1669,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 51,
+     "line": 52,
      "text": "| Segwit v0, including wrapped | ECDSA | BIP143 signature hash | The key | `PSBT_IN_PARTIAL_SIG` |"
     }
    ],
@@ -1617,7 +1688,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 52,
+     "line": 53,
      "text": "| Taproot key path | BIP340 | BIP341 signature hash | The tweaked key | `PSBT_IN_TAP_KEY_SIG` |"
     }
    ],
@@ -1635,7 +1706,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 53,
+     "line": 54,
      "text": "| Taproot script path | BIP340 | BIP342 signature hash for the leaf | The key | `PSBT_IN_TAP_SCRIPT_SIG` |"
     }
    ],
@@ -1654,7 +1725,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 55,
+     "line": 56,
      "text": "the signer normalizes and tweaks the secret as in BIP341, using the internal key and `PSBT_IN_TAP_MERKLE_ROOT`, or an empty script path if that field is absent."
     }
    ],
@@ -1672,7 +1743,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 55,
+     "line": 56,
      "text": "Signature hashes are computed with no annex."
     }
    ],
@@ -1691,11 +1762,11 @@
    "party": "any",
    "quotes": [
     {
-     "line": 57,
+     "line": 58,
      "text": "A **direct push** of a key is the single opcode equal to its length, `0x21` for 33 bytes and `0x20` for 32."
     },
     {
-     "line": 57,
+     "line": 58,
      "text": "`OP_PUSHDATA` forms do not count."
     }
    ],
@@ -1713,8 +1784,12 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 59,
-     "text": "Signers MUST support P2PKH, P2WPKH, P2SH-P2WPKH, the Taproot key path, and P2WSH and P2SH-P2WSH whose witness script is exactly one of:"
+     "line": 62,
+     "text": "A signer that implements BIP340 MUST support the Taproot key path of an output with no script tree."
+    },
+    {
+     "line": 62,
+     "text": "A signer that implements ECDSA MUST support P2PKH, P2WPKH, P2SH-P2WPKH, and P2WSH and P2SH-P2WSH whose witness script is exactly one of:"
     }
    ],
    "target": "spend"
@@ -1731,7 +1806,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 61,
+     "line": 64,
      "text": "- `<key> OP_CHECKSIG`"
     }
    ],
@@ -1754,7 +1829,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 62,
+     "line": 65,
      "text": "- `OP_m <key> ... <key> OP_n OP_CHECKMULTISIG`, with `1 <= m <= n <= 16`, `OP_m` and `OP_n` being `OP_1` to `OP_16`, and each key a direct push of a valid 33-byte key."
     }
    ],
@@ -1771,7 +1846,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 62,
+     "line": 65,
      "text": "Key order is not constrained."
     }
    ],
@@ -1788,7 +1863,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 62,
+     "line": 65,
      "text": "A device key listed twice fails."
     }
    ],
@@ -1799,7 +1874,8 @@
    "coverage": [
     "test_positive.Positive.test_each_form_each_version",
     "test_signer.Unsupported.test_other_script_forms",
-    "test_signer.Unsupported.test_optional_forms_can_be_refused"
+    "test_signer.Unsupported.test_optional_forms_can_be_refused",
+    "test_host_response.ChoosingPairs.test_key_path_of_an_output_with_a_tree_is_an_optional_form"
    ],
    "document": "B",
    "id": "B-019",
@@ -1808,8 +1884,12 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 64,
-     "text": "**Optional forms.** Signers MAY support the Taproot script path, the required script forms under legacy P2SH, and other scripts in which exactly one `OP_CHECKSIG` or `OP_CHECKSIGVERIFY` is immediately preceded by a direct push of the key."
+     "line": 67,
+     "text": "A signer that implements BIP340 MAY support the Taproot key path of an output that has a script tree, and the Taproot script path."
+    },
+    {
+     "line": 67,
+     "text": "A signer that implements ECDSA MAY support the required script forms under legacy P2SH"
     }
    ],
    "target": "spend"
@@ -1827,7 +1907,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 64,
+     "line": 67,
      "text": "A signer fails on any form it does not support."
     }
    ],
@@ -1836,7 +1916,8 @@
   {
    "class": "psbt",
    "coverage": [
-    "test_host_response.ChoosingPairs.test_ambiguous_or_unsupported"
+    "test_host_response.ChoosingPairs.test_ambiguous_or_unsupported",
+    "test_host_response.ChoosingPairs.test_key_path_of_an_output_with_a_tree_is_an_optional_form"
    ],
    "document": "B",
    "id": "B-021",
@@ -1845,8 +1926,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 64,
-     "text": "A host SHOULD NOT request an optional form unless it knows the signer supports it, because a refusal is a failed attempt."
+     "line": 67,
+     "text": "A host SHOULD NOT request an optional form, or any form under a scheme it does not know the signer to implement, because a refusal is a failed attempt."
     }
    ],
    "target": "host"
@@ -1863,7 +1944,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 66,
+     "line": 69,
      "text": "**Script-path pairs.** Exactly one `PSBT_IN_TAP_LEAF_SCRIPT` entry MUST match the leaf hash."
     }
    ],
@@ -1882,7 +1963,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 66,
+     "line": 69,
      "text": "Its leaf version MUST be `0xC0`, and its control block MUST compute the spent output key with at most 128 path elements."
     }
    ],
@@ -1900,11 +1981,11 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 66,
+     "line": 69,
      "text": "Exactly one `OP_CHECKSIG`, `OP_CHECKSIGVERIFY` or `OP_CHECKSIGADD` in the leaf MUST be immediately preceded by a 32-byte direct push of this key."
     },
     {
-     "line": 66,
+     "line": 69,
      "text": "Other keys in the leaf do not count."
     }
    ],
@@ -1921,7 +2002,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 66,
+     "line": 69,
      "text": "Scripts containing an `OP_SUCCESSx` opcode fail."
     }
    ],
@@ -1940,8 +2021,8 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 68,
-     "text": "The script code for any pair MUST NOT contain `OP_CODESEPARATOR` as an opcode, because it changes what the signature hash covers."
+     "line": 71,
+     "text": "The script code or leaf script for any pair MUST NOT contain `OP_CODESEPARATOR` as an opcode, because it changes what the signature hash covers."
     }
    ],
    "target": "spend"
@@ -1958,11 +2039,11 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 70,
+     "line": 73,
      "text": "- a 65-byte key identifier"
     },
     {
-     "line": 68,
+     "line": 71,
      "text": "Each of these also fails:"
     }
    ],
@@ -1981,7 +2062,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 71,
+     "line": 74,
      "text": "- on an input with a pair, a derivation record whose 65-byte key, with prefix `0x04`, `0x06` or `0x07`, has the x coordinate of a device key, because that is the same secret under another encoding"
     }
    ],
@@ -2000,7 +2081,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 72,
+     "line": 75,
      "text": "- a Taproot input with a pair whose `PSBT_IN_MUSIG2_PARTICIPANT_PUBKEYS` lists a device key, in either parity form, because the protocol covers single signers only"
     }
    ],
@@ -2018,7 +2099,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 73,
+     "line": 76,
      "text": "- a key-path pair whose internal key is the x-only form of the aggregate key in that field's key data, for the same reason"
     }
    ],
@@ -2035,7 +2116,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 75,
+     "line": 78,
      "text": "A script-path pair under an aggregate internal key is allowed if the device is not a participant."
     }
    ],
@@ -2053,7 +2134,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 75,
+     "line": 78,
      "text": "Uncompressed keys that are not device keys are not examined."
     }
    ],
@@ -2067,7 +2148,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 75,
+     "line": 78,
      "text": "A signer that cannot tell whether such a key is a device key, because it holds a seed and not a list of keys, MAY fail on any uncompressed derivation record"
     }
    ],
@@ -2086,7 +2167,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 79,
+     "line": 82,
      "text": "Accepted values are `SIGHASH_ALL`, `NONE` and `SINGLE`, each with or without `ANYONECANPAY`, and for BIP340 also `SIGHASH_DEFAULT`."
     }
    ],
@@ -2104,7 +2185,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 79,
+     "line": 82,
      "text": "the type is the input's `PSBT_IN_SIGHASH_TYPE`, a 32-bit little-endian value, if present."
     }
    ],
@@ -2121,7 +2202,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 79,
+     "line": 82,
      "text": "If absent, it is `SIGHASH_ALL` for ECDSA and `SIGHASH_DEFAULT` for BIP340."
     }
    ],
@@ -2140,7 +2221,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 79,
+     "line": 82,
      "text": "Each party fails on any other value, on a present zero for ECDSA, and on `SIGHASH_SINGLE` with no matching output, on either pass."
     }
    ],
@@ -2154,7 +2235,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 79,
+     "line": 82,
      "text": "it MAY treat a present zero as absent, and it then signs `SIGHASH_ALL`."
     }
    ],
@@ -2168,7 +2249,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 79,
+     "line": 82,
      "text": "A signer MAY accept only `SIGHASH_ALL` and, for BIP340, `SIGHASH_DEFAULT`, and fail on the rest, stating that it does."
     }
    ],
@@ -2182,7 +2263,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 79,
+     "line": 82,
      "text": "A host SHOULD NOT request another type unless it knows the signer supports it, because a refusal is a failed attempt."
     }
    ],
@@ -2200,7 +2281,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 79,
+     "line": 82,
      "text": "A BIP340 signature has a trailing sighash byte unless the type is `SIGHASH_DEFAULT`."
     }
    ],
@@ -2217,7 +2298,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 83,
+     "line": 86,
      "text": "Each party fails on a requested input with a final scriptSig or final witness,"
     }
    ],
@@ -2236,7 +2317,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 83,
+     "line": 86,
      "text": "or on missing or mismatched data that the input's signature hash needs: a UTXO field, redeem script, witness script or Taproot output key."
     }
    ],
@@ -2253,7 +2334,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 83,
+     "line": 86,
      "text": "Legacy spends need `PSBT_IN_NON_WITNESS_UTXO`."
     }
    ],
@@ -2270,7 +2351,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 83,
+     "line": 86,
      "text": "Segwit v0 and Taproot spends need either UTXO field."
     }
    ],
@@ -2287,7 +2368,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 83,
+     "line": 86,
      "text": "If both are present on a requested input they MUST agree."
     }
    ],
@@ -2304,7 +2385,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 83,
+     "line": 86,
      "text": "A `PSBT_IN_NON_WITNESS_UTXO` MUST hash to the input's previous txid and contain its output index."
     }
    ],
@@ -2321,7 +2402,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 83,
+     "line": 86,
      "text": "Taproot pairs without `ANYONECANPAY` also need every input's previous output."
     }
    ],
@@ -2338,7 +2419,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 83,
+     "line": 86,
      "text": "When every input has a valid UTXO field, each party fails if the outputs exceed the inputs."
     }
    ],
@@ -2357,7 +2438,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 85,
+     "line": 88,
      "text": "Inputs with no pair are not otherwise constrained by this document."
     }
    ],
@@ -2374,7 +2455,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 85,
+     "line": 88,
      "text": "Leaves other than the requested one are ignored."
     }
    ],
@@ -2388,7 +2469,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 85,
+     "line": 88,
      "text": "An implementation MAY apply stricter general PSBT validation, but MUST state in its documentation that it does, because a stricter party fails where a conforming one would not."
     }
    ],
@@ -2408,7 +2489,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 85,
+     "line": 88,
      "text": "An implementation MAY cap sizes and counts; exceeding a cap fails and never truncates."
     }
    ],
@@ -2426,7 +2507,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 89,
+     "line": 92,
      "text": "Two forms of one x-only key are one identifier and MUST NOT create two pairs."
     }
    ],
@@ -2443,7 +2524,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 91,
+     "line": 94,
      "text": "- an ECDSA pair from `PSBT_IN_BIP32_DERIVATION`"
     }
    ],
@@ -2461,7 +2542,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 92,
+     "line": 95,
      "text": "- a key-path pair from `PSBT_IN_TAP_INTERNAL_KEY`"
     }
    ],
@@ -2480,7 +2561,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 93,
+     "line": 96,
      "text": "- a script-path pair from a leaf hash listed in `PSBT_IN_TAP_BIP32_DERIVATION`, if a matching leaf script is present"
     }
    ],
@@ -2497,7 +2578,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 95,
+     "line": 98,
      "text": "if the device holds the internal key the host chooses the key-path pair and no script-path pair."
     }
    ],
@@ -2514,7 +2595,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 97,
+     "line": 102,
      "text": "The host skips a pair whose signature is already in its PSBT and SHOULD tell the user, because it cannot tell how that signature was made."
     }
    ],
@@ -2531,7 +2612,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 97,
+     "line": 102,
      "text": "It SHOULD also tell the user about a listed leaf with no script,"
     }
    ],
@@ -2548,7 +2629,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 97,
+     "line": 102,
      "text": "a `PSBT_IN_TAP_BIP32_DERIVATION` record that lists no leaf and names a device key other than the internal key,"
     }
    ],
@@ -2565,7 +2646,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 97,
+     "line": 102,
      "text": "and a device key found only in a script with no derivation record, since none of these forms a pair."
     }
    ],
@@ -2582,7 +2663,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 97,
+     "line": 102,
      "text": "It fails before recording an attempt if its PSBT already holds these fields,"
     }
    ],
@@ -2600,7 +2681,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 97,
+     "line": 102,
      "text": "if any pair is ambiguous or unsupported,"
     }
    ],
@@ -2619,7 +2700,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 97,
+     "line": 102,
      "text": "if a derivation record names a device key the input's script does not contain,"
     }
    ],
@@ -2636,7 +2717,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 97,
+     "line": 102,
      "text": "or if no pairs remain."
     }
    ],
@@ -2654,7 +2735,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 99,
+     "line": 104,
      "text": "Before sending a request, the host MUST tell the user it is requesting anti-exfil signing."
     }
    ],
@@ -2672,7 +2753,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 99,
+     "line": 104,
      "text": "If the device returns an ordinary signature, or does not recognize the fields, the attempt fails, and the host MUST NOT fall back without a separate user decision."
     }
    ],
@@ -2690,7 +2771,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 103,
+     "line": 108,
      "text": "Build a request from the host's PSBT with `PSBT_IN_AE_HOST_COMMITMENT` for each pair, and send it."
     }
    ],
@@ -2708,8 +2789,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 104,
-     "text": "Store each `PSBT_IN_AE_NONCE_COMMITMENT`, failing if any is missing or fails `parse33`."
+     "line": 109,
+     "text": "Reject the response if any `PSBT_IN_AE_NONCE_COMMITMENT` is missing or fails `parse33`"
     }
    ],
    "target": "host"
@@ -2725,7 +2806,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 104,
+     "line": 109,
      "text": "Discard the response."
     }
    ],
@@ -2743,7 +2824,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 108,
+     "line": 113,
      "text": "Build a new request with `PSBT_IN_AE_HOST_RANDOMNESS` for each pair and no other anti-exfil field."
     }
    ],
@@ -2761,8 +2842,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 108,
-     "text": "It MUST have the same transaction and pair set as the first."
+     "line": 113,
+     "text": "It MUST have the same transaction and pair set as the first, and the same signature hash for each pair."
     }
    ],
    "target": "host"
@@ -2779,8 +2860,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 108,
-     "text": "If either has changed, end the attempt, erase its values, and start over with new `rho` values. That attempt ends as abandoned unless a failure was already counted for it."
+     "line": 113,
+     "text": "If any of these has changed, end the attempt, erase its values, and start over with new `rho` values. That attempt ends as abandoned unless a failure was already counted for it."
     }
    ],
    "target": "host"
@@ -2798,7 +2879,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 109,
+     "line": 114,
      "text": "Read the signature for each pair and run step 5 of the protocol with the signature hash the host computed itself."
     }
    ],
@@ -2815,7 +2896,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 109,
+     "line": 114,
      "text": "a field that is not strict DER (BIP 66) fails."
     }
    ],
@@ -2832,8 +2913,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 109,
-     "text": "For either scheme, the sighash type in the response MUST be the expected one."
+     "line": 114,
+     "text": "For either scheme, the sighash type carried by the signature field MUST be the expected one"
     }
    ],
    "target": "host"
@@ -2849,8 +2930,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 109,
-     "text": "If any check fails, reject every signature in the response and fail the attempt."
+     "line": 114,
+     "text": "If any check fails, reject the whole response, including every signature in it."
     }
    ],
    "target": "host"
@@ -2867,7 +2948,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 110,
+     "line": 115,
      "text": "Add to the host's PSBT only fields it builds from the verified `(r, s)` or `sig` and the expected sighash type."
     }
    ],
@@ -2885,7 +2966,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 111,
+     "line": 116,
      "text": "apply the BIP 370 flag updates to the host's own `PSBT_GLOBAL_TX_MODIFIABLE`, cumulatively for each signature and using its actual sighash type, with `SIGHASH_DEFAULT` counting as `SIGHASH_ALL`."
     }
    ],
@@ -2903,7 +2984,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 111,
+     "line": 116,
      "text": "An absent field has value zero. Preserve other flags, and create the field if an update needs to record a set flag."
     }
    ],
@@ -2921,7 +3002,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 115,
+     "line": 120,
      "text": "The host takes only the requested commitments or signatures from a response, and copies nothing else."
     }
    ],
@@ -2939,8 +3020,8 @@
    "party": "host",
    "quotes": [
     {
-     "line": 115,
-     "text": "It fails the attempt if:"
+     "line": 120,
+     "text": "A rejected response is a failure event, and the protocol's rules decide whether the host retries or the attempt has failed. The host rejects the response if:"
     }
    ],
    "target": "host"
@@ -2957,7 +3038,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 117,
+     "line": 122,
      "text": "- the core transaction differs from the request, whether read from the PSBT version 0 unsigned transaction or built from the version 2 fields"
     }
    ],
@@ -2975,7 +3056,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 118,
+     "line": 123,
      "text": "- a requested commitment or signature is missing"
     }
    ],
@@ -2994,7 +3075,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 119,
+     "line": 124,
      "text": "- a host commitment or nonce commitment for a pair differs from one the host holds for this attempt"
     }
    ],
@@ -3011,7 +3092,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 120,
+     "line": 125,
      "text": "- a second-pass response holds any anti-exfil field"
     }
    ],
@@ -3029,7 +3110,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 121,
+     "line": 126,
      "text": "- a first-pass response holds `PSBT_IN_AE_HOST_RANDOMNESS`, or either response holds an anti-exfil field for a pair that was not requested"
     }
    ],
@@ -3049,7 +3130,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 122,
+     "line": 127,
      "text": "- a signature field is added or changed relative to the request, other than a requested signature in a second-pass response, or is removed from an input that has no final scriptSig or final witness in the request."
     }
    ],
@@ -3068,7 +3149,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 124,
+     "line": 131,
      "text": "The host compares maps by key and does not depend on their order."
     }
    ],
@@ -3086,7 +3167,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 124,
+     "line": 131,
      "text": "It ignores other differences."
     }
    ],
@@ -3104,8 +3185,8 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 128,
-     "text": "A signer SHOULD keep each key to one scheme, by failing on a pair whose derivation path purpose does not match the input's script type where it can tell."
+     "line": 135,
+     "text": "A signer SHOULD keep each key to one scheme, by failing on a pair whose derivation path purpose belongs to the other scheme, where it can tell."
     }
    ],
    "target": "signer"
@@ -3122,7 +3203,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 130,
+     "line": 137,
      "text": "A PSBT with any of these fields in an input map is a request under this protocol."
     }
    ],
@@ -3139,7 +3220,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 130,
+     "line": 137,
      "text": "A signer handles exactly the pairs named by these fields and MUST NOT add a signature for any other pair."
     }
    ],
@@ -3157,7 +3238,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 130,
+     "line": 137,
      "text": "If it fails on any pair, it fails for the whole PSBT and returns nothing."
     }
    ],
@@ -3175,7 +3256,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 132,
+     "line": 139,
      "text": "Before prompting or producing output, the signer validates the structure, every pair, key ownership, required transaction data, sighashes and script-path mappings."
     }
    ],
@@ -3192,7 +3273,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 132,
+     "line": 139,
      "text": "It fails if a pair already has a signature,"
     }
    ],
@@ -3210,7 +3291,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 132,
+     "line": 139,
      "text": "if it does not hold the key,"
     }
    ],
@@ -3228,7 +3309,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 132,
+     "line": 139,
      "text": "if a key-path pair's identifier differs from a `PSBT_IN_TAP_INTERNAL_KEY` that is present,"
     }
    ],
@@ -3245,7 +3326,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 132,
+     "line": 139,
      "text": "or if one input has both a key-path and a script-path pair."
     }
    ],
@@ -3263,7 +3344,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 132,
+     "line": 139,
      "text": "It looks up keys by identifier and does not depend on the order it holds them in."
     }
    ],
@@ -3280,7 +3361,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 132,
+     "line": 139,
      "text": "A request contains one phase; mixed phases fail."
     }
    ],
@@ -3297,7 +3378,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 134,
+     "line": 141,
      "text": "- **Host commitment present, randomness absent (first pass):** run step 2 of the protocol, keep the commitment, and add `PSBT_IN_AE_NONCE_COMMITMENT`."
     }
    ],
@@ -3314,7 +3395,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 134,
+     "line": 141,
      "text": "If one is already present and differs from the computed value, fail."
     }
    ],
@@ -3331,7 +3412,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 134,
+     "line": 141,
      "text": "Add no signature. No approval is needed."
     }
    ],
@@ -3348,7 +3429,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 135,
+     "line": 142,
      "text": "- **Randomness present (second pass):** if a host commitment or nonce commitment is present and differs from the computed value, fail."
     }
    ],
@@ -3366,7 +3447,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 135,
+     "line": 142,
      "text": "After one approval covering the whole PSBT, run step 4 for each pair and add each signature in its field."
     }
    ],
@@ -3383,7 +3464,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 135,
+     "line": 142,
      "text": "For version 2, apply the BIP 370 flag updates under the same rule as the host, cumulatively."
     }
    ],
@@ -3400,7 +3481,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 135,
+     "line": 142,
      "text": "Then remove every anti-exfil field from every input map and return the PSBT."
     }
    ],
@@ -3417,7 +3498,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 136,
+     "line": 143,
      "text": "- **Only a nonce commitment:** fail."
     }
    ],
@@ -3436,7 +3517,7 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 138,
+     "line": 147,
      "text": "An implementation with no ordinary signing path fails or returns the PSBT unsigned, and a host treats either as a failed attempt."
     }
    ],
@@ -3454,7 +3535,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 140,
+     "line": 149,
      "text": "A host or signer MUST NOT present a fee as verified unless it verified every input amount, either against `PSBT_IN_NON_WITNESS_UTXO`, or because the request has at least one Taproot pair without `ANYONECANPAY`"
     }
    ],
@@ -3472,7 +3553,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 140,
+     "line": 149,
      "text": "Otherwise it MUST tell the user the fee is unverified, or fail."
     }
    ],
@@ -3486,7 +3567,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 144,
+     "line": 153,
      "text": "A role implementing this document that receives them SHOULD warn its user."
     }
    ],
@@ -3500,7 +3581,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 144,
+     "line": 153,
      "text": "A Finalizer implementing this document MUST remove them and MUST NOT add an annex to a Taproot spend signed under this protocol, because the signature hash was computed with no annex."
     }
    ],
@@ -3518,7 +3599,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 164,
+     "line": 195,
      "text": "The host sees no nonce commitment, fails the attempt, and does not use any signature."
     }
    ],
@@ -3532,7 +3613,7 @@
    "party": "any",
    "quotes": [
     {
-     "line": 170,
+     "line": 201,
      "text": "They use variable-time arithmetic and MUST NOT be used with real keys."
     }
    ],
@@ -3549,7 +3630,7 @@
    "party": "host",
    "quotes": [
     {
-     "line": 165,
+     "line": 178,
      "text": "An attempt that ends as failed with no failure event yet counted is counted as it ends."
     }
    ],
@@ -3567,11 +3648,415 @@
    "party": "signer",
    "quotes": [
     {
-     "line": 132,
+     "line": 139,
      "text": "if the script of a non-Taproot pair neither hashes nor pushes its key,"
     }
    ],
    "target": "spend"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-076",
+   "modal": "MUST",
+   "party": "both",
+   "quotes": [
+    {
+     "line": 44,
+     "text": "An implementation MAY implement only one of them, and MUST state which it implements."
+    }
+   ],
+   "reason": "a statement in documentation"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-077",
+   "modal": "fails",
+   "party": "both",
+   "quotes": [
+    {
+     "line": 44,
+     "text": "A party fails on a request under a scheme it does not implement."
+    }
+   ],
+   "reason": "the reference host and signer implement both schemes, so neither side has a scheme to refuse"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-078",
+   "modal": "SHOULD",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 44,
+     "text": "a host offering that SHOULD tell the user so"
+    }
+   ],
+   "reason": "the reference host and signer implement both schemes, so neither side has a scheme to refuse"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-079",
+   "modal": "MUST",
+   "party": "device",
+   "quotes": [
+    {
+     "line": 129,
+     "text": "and then MUST state that it does"
+    }
+   ],
+   "reason": "a statement in documentation; the derivation itself is checked by vectors/bip-anti-exfil-ecdsa-rfc6979.json"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-080",
+   "modal": "MAY",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 156,
+     "text": "A host MAY hash fresh random bytes together with a long-term host secret and a counter"
+    },
+    {
+     "line": 156,
+     "text": "The fresh bytes MUST still have full entropy."
+    }
+   ],
+   "reason": "the reference draws rho from the operating system and does not use this option; entropy cannot be shown by a finite test"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-081",
+   "modal": "SHOULD",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 158,
+     "text": "a host SHOULD keep `rho` in memory the platform does not swap or dump"
+    }
+   ],
+   "reason": "a platform property outside the reference code"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-082",
+   "modal": "SHOULD",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 190,
+     "text": "SHOULD keep one count for them"
+    }
+   ],
+   "reason": "the caller names the device; wallets given one device_id share one count"
+  },
+  {
+   "class": "operational",
+   "coverage": [
+    "test_lifecycle.Bullets.test_reset_is_an_explicit_user_action_that_states_what_is_cleared"
+   ],
+   "document": "P",
+   "id": "P-083",
+   "modal": "SHOULD",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 190,
+     "text": "the reset prompt SHOULD say so"
+    }
+   ],
+   "target": "host"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-084",
+   "modal": "SHOULD",
+   "party": "device",
+   "quotes": [
+    {
+     "line": 212,
+     "text": "a device concerned with physical attacks SHOULD limit how often it runs step 2"
+    }
+   ],
+   "reason": "physical attacks are outside the reference"
+  },
+  {
+   "class": "operational",
+   "coverage": [
+    "test_lifecycle.Bullets.test_device_that_no_longer_supports_the_protocol"
+   ],
+   "document": "P",
+   "id": "P-085",
+   "modal": "MUST",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 226,
+     "text": "A host SHOULD record that a device has completed an attempt."
+    },
+    {
+     "line": 226,
+     "text": "the host MUST count a failure for it, once for the attempt if one is open and otherwise by adding one to its count, and MUST warn the user"
+    }
+   ],
+   "target": "host"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "P",
+   "id": "P-086",
+   "modal": "SHOULD",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 250,
+     "text": "a host SHOULD compute `t * G` with a constant-time fixed-base multiplication"
+    }
+   ],
+   "reason": "the reference is variable-time by design and says so; the C module is checked with valgrind"
+  },
+  {
+   "class": "operational",
+   "coverage": [
+    "test_lifecycle.Bullets.test_restart_while_asking_about_a_decline_counts"
+   ],
+   "document": "P",
+   "id": "P-087",
+   "modal": "fails",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 188,
+     "text": "The attempt stays recorded as open while the host asks, so a restart before the user answers counts as a failure."
+    }
+   ],
+   "target": "host"
+  },
+  {
+   "class": "operational",
+   "coverage": [
+    "test_signer.SignerPhases.test_approval_rules",
+    "test_regressions.Unimplemented.test_um3_approval_has_no_default_and_covers_what_is_signed"
+   ],
+   "document": "P",
+   "id": "P-088",
+   "modal": "MUST",
+   "party": "device",
+   "quotes": [
+    {
+     "line": 164,
+     "text": "One approval can cover all the signatures in one request. A retry is a new request and needs a new approval."
+    }
+   ],
+   "target": "signer"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-119",
+   "modal": "fails",
+   "party": "signer",
+   "quotes": [
+    {
+     "line": 60,
+     "text": "A signer fails on a pair under a scheme it does not implement."
+    }
+   ],
+   "reason": "the reference host and signer implement both schemes, so neither side has a scheme to refuse"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-120",
+   "modal": "SHOULD",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 100,
+     "text": "the host SHOULD say so when it asks"
+    }
+   ],
+   "reason": "the reference has no fallback to ordinary signing, so it never asks"
+  },
+  {
+   "class": "operational",
+   "coverage": [
+    "test_host_response.OpeningSet.test_same_key_two_inputs_repeated_r0",
+    "test_host_response.OpeningSet.test_negated_r0_across_two_keys",
+    "test_host_response.OpeningSet.test_same_r0_across_two_keys"
+   ],
+   "document": "B",
+   "id": "B-121",
+   "modal": "fails",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 109,
+     "text": "or if two pairs have nonce commitments with the same x-coordinate, whichever keys they use"
+    }
+   ],
+   "target": "host"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-122",
+   "modal": "SHOULD",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 159,
+     "text": "a driver SHOULD ask before sending a request"
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-123",
+   "modal": "MUST NOT",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 160,
+     "text": "it fails when the response shows that the device did not run the protocol"
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-124",
+   "modal": "MUST NOT",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 160,
+     "text": "It MUST NOT return a signature that the device made in the ordinary way."
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-125",
+   "modal": "MUST NOT",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 161,
+     "text": "It MUST NOT pass on anything else the device produced, including error text"
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-126",
+   "modal": "MUST NOT",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 162,
+     "text": "It MUST NOT log `rho` or `R0_bytes`, including in debug output, or write them to durable storage."
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-127",
+   "modal": "MUST NOT",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 163,
+     "text": "MUST NOT repeat a device request on its own"
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-128",
+   "modal": "MAY",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 167,
+     "text": "A driver MAY instead run both passes within one call."
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-129",
+   "modal": "never",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 167,
+     "text": "If any pair fails, it returns no signature at all. It never returns `R0_bytes`. Any failure of the call is a failure event for the wallet and ends the attempt"
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-130",
+   "modal": "MAY",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 167,
+     "text": "A wallet MAY rely on that statement in place of running step 5 itself."
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-131",
+   "modal": "MUST",
+   "party": "driver",
+   "quotes": [
+    {
+     "line": 167,
+     "text": "An interface that returns device output without those checks MUST say that it does"
+    }
+   ],
+   "reason": "the reference has no driver: its host talks to a PSBT signer directly"
+  },
+  {
+   "class": "not_machine_testable",
+   "document": "B",
+   "id": "B-132",
+   "modal": "MUST NOT",
+   "party": "host",
+   "quotes": [
+    {
+     "line": 169,
+     "text": "a request holding `PSBT_IN_AE_HOST_RANDOMNESS` MUST NOT be passed that way"
+    }
+   ],
+   "reason": "the reference passes requests in memory; the harness's command line is a test tool"
   }
  ]
 }
